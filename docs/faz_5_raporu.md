@@ -194,7 +194,7 @@ $run = Join-Path $env:LOCALAPPDATA ('ChessVision\augmentation_runs\' + [guid]::N
 & $py -m pip check
 ```
 
-[Komut ve tuş kılavuzu](../README.md) · [Eğitim örneği ve görsel karşılaştırma](28_data_augmentation.md) · [Veri yükleyici örneği](34_veri_yukleme_pipeline.md)
+[Komut ve tuş kılavuzu](../README.tr.md) · [Eğitim örneği ve görsel karşılaştırma](28_data_augmentation.md) · [Veri yükleyici örneği](34_veri_yukleme_pipeline.md)
 
 ## 8. Faz 6 için karar
 

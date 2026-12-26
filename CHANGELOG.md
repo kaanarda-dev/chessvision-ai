@@ -1,13 +1,5 @@
 # Değişiklik günlüğü
 
-## Yayımlanmadı
-
-### Faz 8.1
-
-- Seçilen modeli test bölümünde çalışma başına bir kez ölçen `train --final-test` komutu eklendi.
-- Deney C, 975 sentetik test karesinde 0 hata yaptı. [Rapor](docs/faz_8_1_raporu.md).
-- Faz 8, yol haritasında 8.1, 8.2 ve 8.3 olarak ayrıldı.
-
 ## 0.7.0 — 2026-12-26
 
 ### Faz 7
@@ -19,6 +11,17 @@
 - Checkpoint biçimi 2 oldu, `training` alanı eklendi. Biçim 1 dosyaları okunmaya devam eder.
 - `ml` ekine Matplotlib eklendi. Git, model ağırlıklarını ve deney klasörlerini yok sayar.
 - 55–67. dersler eklendi. [Ölçümler ve sınırlamalar](docs/faz_7_raporu.md).
+
+### Faz 8.1
+
+- Seçilen modeli test bölümünde çalışma başına bir kez ölçen `train --final-test` komutu eklendi.
+- Deney C, 975 sentetik test karesinde 0 hata yaptı. [Rapor](docs/faz_8_1_raporu.md).
+- Faz 8, yol haritasında 8.1, 8.2 ve 8.3 olarak ayrıldı.
+
+### GitHub yayını
+
+- İngilizce README eklendi, Türkçe kılavuz `README.tr.md` dosyasına taşındı.
+- Üçüncü taraf bildirimleri, GitHub Actions denetimi ve genişletilmiş `.gitignore` eklendi.
 
 ## 0.6.0 — 2026-12-25
 

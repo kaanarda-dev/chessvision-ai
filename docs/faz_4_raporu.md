@@ -158,7 +158,7 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -m pip check
 ```
 
-[PowerShell üretim, doğrulama, devam, inceleme ve elle aktarım komutları](../README.md#faz-4--sentetik-veri-kümesi) proje kılavuzundadır.
+[PowerShell üretim, doğrulama, devam, inceleme ve elle aktarım komutları](../README.tr.md#faz-4--sentetik-veri-kümesi) proje kılavuzundadır.
 
 ### Full üretiminden önce
 

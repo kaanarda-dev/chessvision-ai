@@ -56,6 +56,7 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 
 - Tohum, veri sürümü ve imzası, ayarlar, paket sürümleri kaydedilir. Ayarlar `ml.yaml`'dadır. Kıyaslama önerisini sessizce ayara yazma.
 - Sıra ve artırma `(seed, version, sample, epoch)` ile belirlenir. Her epoch'tan önce `loader.sampler.set_epoch(n)` çağır.
+- GitHub deposu özeldir (`kaanarda-dev/chessvision-ai`, ana dal `main`). Gönderimden önce kullanıcı onayı al. CI Windows'ta CPU ile çalışır.
 - Checkpoint'ler git dışındadır: `experiments/<çalışma>/<deney>/{best,last}.pt`. `kind="diagnostic"` üretim modeli değildir.
 - `train --all` yeni bir çalışma başlatır. Yarım kalanı `--resume` ile sürdür, tamamlananı yineleme.
 - Deneyler yalnızca artırma profilinde farklılaşır. Sonuç görüldükten sonra ayar değiştirme, yeni hipotezi `docs/EXPERIMENTS.md` içine yaz.
@@ -72,4 +73,4 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 - Önce incele, sonra değiştir. Çalışan bileşeni gereksiz yere yeniden yazma. Gereksiz bağımlılık ekleme.
 - Fiziksel ekran yakalamayı kendiliğinden başlatma. Yıkıcı git işlemi, uzak push ve veri/checkpoint yükleme yapma.
 - Mevcut testleri silme, kapsam dışlamalarıyla oynama.
-- Dersler `docs/NN_konu.md`, faz raporu `docs/faz_N_raporu.md`. Her faz sonunda README, CHANGELOG, bu dosya ve dört durum belgesini güncelle.
+- Dersler `docs/NN_konu.md`, faz raporu `docs/faz_N_raporu.md`. Her faz sonunda README.md (İngilizce), README.tr.md, CHANGELOG, bu dosya ve dört durum belgesini güncelle.

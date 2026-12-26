@@ -42,4 +42,4 @@ Küçük bir tahtada sadece birkaç piksel bile komşu taşı görüntüye katab
 
 **Alıştırma.** `python -m chessvision --evaluate-grid` komutunu çalıştırıp `offsets.csv` içinde yalnız yatay kaymayla iki eksendeki kaymayı karşılaştırın. Küçük tahtalar için konum hatasını azaltmanın mı yoksa standart görüntüyü büyütmenin mi daha yararlı olacağını tartışın.
 
-[Kullanım kılavuzuna dön](../README.md)
+[Kullanım kılavuzuna dön](../README.tr.md)

@@ -18,4 +18,4 @@ Bir sınıfa ait görüntülerin renk ve konumunu kontrollü biçimde değiştir
 
 Faz 5'teki %0,11 STANDARD geri dönüş oranı yazılımın bazı görünümleri güvenli biçimde özgün görüntüyle değiştirdiğini gösterir. Bu sayı sınıflandırma hata oranı değildir. Henüz bir model eğitilmedi.
 
-[Kullanım kılavuzu ve dersler](../README.md)
+[Kullanım kılavuzu ve dersler](../README.tr.md)

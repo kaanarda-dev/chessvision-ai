@@ -1,6 +1,6 @@
 # Mimari
 
-Dosya düzeyindeki tam liste [README](../README.md#mimari) içindedir. Bu belge veri akışını, sınırları ve kararların nedenini anlatır.
+Dosya düzeyindeki tam liste [README](../README.tr.md#mimari) içindedir. Bu belge veri akışını, sınırları ve kararların nedenini anlatır.
 
 ## Veri akışı
 

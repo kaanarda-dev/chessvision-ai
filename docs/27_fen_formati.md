@@ -35,4 +35,4 @@ Dördüncü yatay `4P3` olur. Dört boş karenin ardından e4'te bir beyaz piyon
 
 Tek bir FEN tüm oyun geçmişini saklamaz. `is_valid()` konumdaki temel tutarsızlıkları denetler. Üretilen örneklerin başlangıçtan yasal hamlelerle elde edildiğini sınamak için kaynak kaydındaki UCI dizisi de tekrar oynanır. Oyun kimliği hamlelerden, yerleşim kimliği ise yalnızca ilk alandan hesaplanır. Böylece sayaçları farklı iki özdeş taş dizilimi tek grup olarak ele alınır.
 
-[Dersler ve kullanım kılavuzu](../README.md)
+[Dersler ve kullanım kılavuzu](../README.tr.md)

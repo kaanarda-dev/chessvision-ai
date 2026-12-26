@@ -42,4 +42,4 @@ T tuşu takip geçmişini temizler. K tuşu o anki karede konumu tekrar sınar. 
 
 **Alıştırma.** Örnekte hareketi 450 piksele çıkarın. Yerel arama hangi koşulda yetersiz kalır? Aynı yeni görüntüyü art arda iki kez verdiğinizde durumları karşılaştırın.
 
-[Proje ve kullanım kılavuzu](../README.md)
+[Proje ve kullanım kılavuzu](../README.tr.md)
