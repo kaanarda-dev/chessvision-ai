@@ -29,7 +29,7 @@ ChessVision AI is a Windows desktop project that turns a picture of a digital ch
 
 ## Status
 
-Version 0.11.0. The project is **not production-ready**.
+Version 0.11.1. The project is **not production-ready**.
 
 | Area | State |
 |---|---|
@@ -50,7 +50,7 @@ Version 0.11.0. The project is **not production-ready**.
 - Three experiments with identical initial weights, sample order and learning rates
 - Resumable training that reproduces an uninterrupted run exactly on the same machine
 - Frozen references, stored raw outputs and a control condition that separates causes of error
-- 672 passing tests and 98% coverage, measured locally on 26 December 2026
+- 697 passing tests and 98% coverage, measured locally on 27 December 2026
 
 ## How it works
 
@@ -406,6 +406,14 @@ A picture shows only the first FEN field. Games that start from the standard pos
 
 The random games contain no pictures, and the drawn boards use pieces cut from training boards, so neither is evidence for a physical screen. All ten wrong transitions happened where positions were skipped or an identical placement occurred twice. [Report in Turkish](docs/faz_10_raporu.md).
 
+#### Result badges and doubtful boards (0.11.1)
+
+![Mate below result badges, original artwork](docs/images/checkmate.png)
+
+Result badges cross the edge of a square, which looked like a held piece and kept the final position unconfirmed forever. Small foreign shapes are now told apart from held pieces. Such a board is never called confirmed. It enters the game only if exactly one legal move fits every visible square, and that move is labeled as assisted. On drawn boards 60 of 60 mates below badges were read correctly, and none of 56 pieces held near a target was accepted. The fix is not yet verified on a physical screen.
+
+`S` saves a local diagnosis, and `live --diagnose FOLDER` repeats it without a screen.
+
 ### Engine analysis (Phase 11)
 
 ![Engine page with original artwork](docs/images/engine.png)
@@ -510,7 +518,7 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 | 8.4 (general) | More original piece designs and textures, several seeds | Proposed |
 | 9 | Live recognition | Implemented (0.9.0), tried by hand |
 | 10 | Game tracking, legal moves and FEN | Implemented (0.10.0), one manual demonstration |
-| 11 | Stockfish analysis | Implemented (0.11.0), test with a physical screen pending |
+| 11 | Stockfish analysis | Implemented (0.11.0, badge fix 0.11.1), test with a physical screen pending |
 | 12 | Visual explanations | Planned |
 | 13–15 | Automation in permitted training environments, AI coach, packaging | Planned |
 

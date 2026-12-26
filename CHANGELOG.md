@@ -2,6 +2,17 @@
 
 ## Yayımlanmamış
 
+## 0.11.1 — 2026-12-27
+
+### Faz 11.1
+
+- Düzeltildi: mat ve kazanan rozetleri tahtayı sürekli `UNSTABLE` yapıyor, son hamle oyuna girmiyordu. Çizilmiş görüntüyle üretildi, gerçek ekranda henüz doğrulanmadı. [Rapor](docs/faz_11_1_raporu.md).
+- Küçük yabancı şekiller tutulan taştan ayrılır. Eşikler ve ağ değişmedi, ham okuma düzeltilmez.
+- Şüpheli tahta yalnızca görünen karelerle uyuşan tek yasal hamle varsa kabul edilir ve `assisted` diye etiketlenir. `tracking.assist` kapatır.
+- 75 hamle ve beş tekrar beraberliği, sonuç paneli, ham ve doğrulanmış tahtanın ayrı gösterimi, gerçek ret nedenleri eklendi.
+- `S` tam teşhis kaydı yazar, `live --diagnose` bunu ekransız yineler. `track evaluate overlays` ölçümü eklendi.
+- Yeni ayarlar: `live.assist_ms`, `tracking.assist`, `tracking.max_hidden`.
+
 ## 0.11.0 — 2026-12-26
 
 ### Faz 11

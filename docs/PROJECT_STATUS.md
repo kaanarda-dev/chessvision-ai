@@ -1,6 +1,6 @@
 # Proje durumu
 
-Son güncelleme: 26 Aralık 2026 · Sürüm 0.11.0 · Faz 11 yazılımı tamamlandı, fiziksel ekranla birlikte deneme bekliyor
+Son güncelleme: 27 Aralık 2026 · Sürüm 0.11.1 · Faz 11.1 yazılımı tamamlandı, gerçek ekran doğrulaması bekliyor
 
 ## Şu an
 
@@ -15,6 +15,7 @@ Son güncelleme: 26 Aralık 2026 · Sürüm 0.11.0 · Faz 11 yazılımı tamamla
 - **Faz 9:** `chessvision live` özel modeli canlı pencereye bağlar. Çizilmiş 580 görüntü ve 10 dizide CNN ile yanlış onay görülmedi. Bellekten beslenen pencerede GPU ile saniyede 23 tanıma, ortanca 50 ms. **Fiziksel ekranla ölçüm yok.** Proje sahibi elle denedi (hamleler, hızlı gezinme, rok, sekme değişimi). Ön gözlemdir, sayım yoktur.
 - **Faz 10:** Canlı pencere oyunu yasal hamlelerle takip eder, tam FEN, dallı geçmiş, oturum ve PGN üretir. Resimsiz 200 rastgele oyunda 24.209 geçişin 24.199'u doğru, 899 yanlış okumanın 0'ı oyuna girdi. Çizilmiş 488 konumda 488 doğru FEN (bağımsız değil). Proje sahibi gerçek ekranda bir kez gösterdi: 20 yarım hamlenin 20'si görüldü, eşitleme kaybı 0. Tek gösterimdir, doğruluk ölçümü değildir.
 - **Faz 11:** Yerel Stockfish 19 takip edilen veya elle alınan konumu inceler, yalnızca kullanıcı başlatınca. Gerçek motorla sınandı. Varsayılan 4 iş parçacığı, 256 MiB, 1 saniye. Konum değişiminden ilk satırlara ortanca 24 ms. **Fiziksel ekran takibiyle birlikte denenmedi.**
+- **Faz 11.1:** Proje sahibi gerçek tahtada `Qxf7#` matının onaylanmadığını bildirdi. Çizilmiş rozetlerle üretildi: ağ doğruydu, kenar denetimi rozeti tutulan taş sanıyordu. Düzeltildi, çizilmiş 60 matın 60'ı doğru. **Gerçek ekranda doğrulanmadı.**
 - Birincil özel aday: `fine_tune_seed123`. Seçim doğrulama kaybıyla yapıldı, doğruluk farkı yok. Deney: `%LOCALAPPDATA%\ChessVision\specialist\experiments\phase842_20261226_184525_8ef216`.
 - Özelleşmiş veri: `%LOCALAPPDATA%\ChessVision\specialist`. Referans `external_data\specialist\reference.png`.
 - Çalışma: `%LOCALAPPDATA%\ChessVision\experiments\phase7_20261226_131019_5491ee`. Aday dosya `C_standard\best.pt`.
@@ -40,14 +41,16 @@ Son güncelleme: 26 Aralık 2026 · Sürüm 0.11.0 · Faz 11 yazılımı tamamla
 | 9 Canlı tanıma | Yazılım tamamlandı | [Rapor](faz_9_raporu.md). Fiziksel ekranda sistematik ölçüm yok |
 | 10 Oyun takibi ve FEN | Tamamlandı | [Rapor](faz_10_raporu.md). Gerçek ekranda tek elle gösterim |
 | 11 Stockfish analizi | Yazılım tamamlandı | [Rapor](faz_11_raporu.md). Fiziksel ekranla birlikte denenmedi |
+| 11.1 Rozetler ve oyun sonu | Yazılım tamamlandı | [Rapor](faz_11_1_raporu.md). Gerçek ekranda doğrulanmadı |
 | 12–15 | Başlanmadı | [Yol haritası](ROADMAP.md) |
 
 ## Karar bekleyenler
 
-1. **Analiz denemesi:** Proje sahibi analiz sayfasını gerçek ekran takibiyle denemeli. Adımlar [Faz 11 raporunda](faz_11_raporu.md). Ardından Faz 12 onay bekler.
-2. **Genel 8.4:** Yeni özgün taş çizimleri ve dokulu zeminlerle yeni bir veri sürümü ve en az üç tohumla eğitim. Kapsamı onay bekliyor.
-3. **Referans:** 8.3 etiketleri yapay zekâ asistanının görsel incelemesiyle onaylandı. Proje sahibi `evaluate real --annotate` ile denetleyebilir.
-4. **Lisans:** Proje lisansı seçilmedi. `chess` GPL-3.0-or-later olduğundan GPL-3.0-or-later öneriliyor. Stockfish (GPL-3.0) ayrı programdır, depoya girmez, paketlemeden önce incelenmeli.
+1. **Mat denemesi:** Aynı maç gerçek ekranda yinelenmeli, olmazsa mat ekranında `S` ile teşhis kaydı alınmalı. Adımlar [Faz 11.1 raporunda](faz_11_1_raporu.md).
+2. **Analiz denemesi:** Proje sahibi analiz sayfasını gerçek ekran takibiyle denemeli. Adımlar [Faz 11 raporunda](faz_11_raporu.md). Ardından Faz 12 onay bekler.
+3. **Genel 8.4:** Yeni özgün taş çizimleri ve dokulu zeminlerle yeni bir veri sürümü ve en az üç tohumla eğitim. Kapsamı onay bekliyor.
+4. **Referans:** 8.3 etiketleri yapay zekâ asistanının görsel incelemesiyle onaylandı. Proje sahibi `evaluate real --annotate` ile denetleyebilir.
+5. **Lisans:** Proje lisansı seçilmedi. `chess` GPL-3.0-or-later olduğundan GPL-3.0-or-later öneriliyor. Stockfish (GPL-3.0) ayrı programdır, depoya girmez, paketlemeden önce incelenmeli.
 
 ## Bilinen sorunlar
 

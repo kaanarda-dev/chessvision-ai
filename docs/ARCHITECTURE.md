@@ -153,6 +153,16 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 
 **Kurulum depo dışında.** İkili dosya ve ağ `engines` klasöründedir, sürüm ve özet kodda sabittir.
 
+## Faz 11.1 kararları
+
+**Şüpheli okuma onaylanmaz, kanıt olur.** `BoardState.evidence` ayrı bir alandır, `confirmed` anlamını korur. Eşikler gevşetilmedi.
+
+**Boşluk ayırır.** Rozet taşa eklenir, tutulan taş yerinde boşluk bırakır. Ayrım renge veya koordinata dayanmaz.
+
+**Kurallar yalnızca seçer.** `Tracker.assist` görünen karelerle uyuşan tek yasal sonucu kabul eder. Hamlenin kareleri görünmüyorsa reddeder. Motor bu karara katılmaz.
+
+**Bitmiş oyun bitmiş kalır.** Sonuç doğrulanmış hamlelerden gelir, sonradan çıkan rozet onu değiştirmez.
+
 ## Sürüm uyumluluğu
 
 `dataset_builder.COMPATIBLE`, eski uygulama sürümüyle üretilmiş veriyi hangi sürümlerin okuyabileceğini listeler. Çizici, sınıf sözleşmesi veya üretim planı değişmediyse yeni sürüm yükseltilirken buraya çift eklenmelidir. Eklenmezse pilot reddedilir.

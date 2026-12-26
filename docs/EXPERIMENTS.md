@@ -123,6 +123,12 @@ Ağ eğitilmedi. i5-12450H'de Stockfish 19: 1, 2, 4, 6 iş parçacığında 0,84
 
 Sınanmadan önce yazılan hipotez: gerçek ekranda da 4 iş parçacığı takipte kaçan hamle sayısını artırmaz. Deney: aynı 20 hamle, analiz kapalı ve açık, kaçan hamle sayımı.
 
+## Faz 11.1 · Rozetler
+
+Bildirilen hata çizilmiş rozetlerle üretildi. Ağ 64 / 64 doğruydu, ret kenar denetiminden geldi. Düzeltmeden sonra 60 / 60 rozetli mat doğru, hedefin yanında tutulan 56 taştan 0'ı kabul edildi. Bağımsız değildir. Ayrıntı: [Faz 11.1 raporu](faz_11_1_raporu.md).
+
+Gerçek denemeden önce yazılan hipotez: gerçek rozet de aynı denetime takılıyordu ve mat bir saniye içinde `assisted` olarak onaylanır. Deney: aynı maç, olmazsa `S` kaydı.
+
 ## Karar kuralları
 
 - 8.4.2'nin on tahtası kullanıldı. Yeni bir özel model için yeni ayrılmış tahtalar gerekir.

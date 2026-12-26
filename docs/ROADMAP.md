@@ -21,6 +21,7 @@ Durum yalnızca yapılmış ve doğrulanmış işe göre güncellenir. Ayrıntı
 | 9 | Gerçek zamanlı taş sınıflandırma | Yazılım tamamlandı (0.9.0), çevrimdışı ölçüldü, elle denendi. Fiziksel ekranda sistematik ölçüm yok ([rapor](faz_9_raporu.md)) |
 | 10 | Oyun takibi, yasal hamle ve FEN üretimi | Tamamlandı (0.10.0), çevrimdışı ölçüldü. Gerçek ekranda bir kez elle gösterildi ([rapor](faz_10_raporu.md)) |
 | 11 | Stockfish entegrasyonu | Yazılım tamamlandı (0.11.0), gerçek motorla sınandı ve ölçüldü. Fiziksel ekranla birlikte deneme bekliyor ([rapor](faz_11_raporu.md)) |
+| 11.1 | Rozetler, oyun sonu, yardımlı kurtarma | Yazılım tamamlandı (0.11.1), çizilmiş görüntülerle sınandı. Gerçek ekran doğrulaması bekliyor ([rapor](faz_11_1_raporu.md)) |
 | 12 | Görsel hamle açıklamaları | Planlandı |
 | 13 | İzinli eğitim ortamlarında otomasyon | Planlandı |
 | 14 | Yapay zekâ destekli satranç koçu | Planlandı |

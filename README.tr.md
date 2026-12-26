@@ -1,4 +1,4 @@
-# ChessVision AI · 0.11.0
+# ChessVision AI · 0.11.1
 
 [English README](README.md)
 
@@ -72,6 +72,17 @@ python -m chessvision live --page 6
 ```
 
 Motor `%LOCALAPPDATA%\ChessVision\engines` klasörüne kurulur, depoya girmez. Puanlar beyazın bakışındandır.
+
+### Rozetler ve oyun sonu (0.11.1)
+
+[Rapor](docs/faz_11_1_raporu.md). Mat ve kazanan rozetleri artık tahtayı süresiz kararsız bırakmaz. Şüpheli tahta, görünen karelerle uyuşan tek yasal hamle varsa kabul edilir ve hamle mor `assisted` etiketi alır. Gerçek ekranda henüz doğrulanmadı.
+
+Tahta onaylanmazsa neden ekranda yazar. O anda `S` tuşu yerel bir teşhis kaydı yazar. Kayıt, alan seçilmediyse bütün ekranı içerir.
+
+```powershell
+python -m chessvision live --diagnose "<klasör>"            # kaydedilen hatayı ekransız yinele
+python -m chessvision track evaluate overlays --games 60    # yerel tema verisi gerekir
+```
 
 ## Faz 10 · Oyun takibi
 
@@ -462,7 +473,7 @@ $side = Read-Host 'Alttaki taraf (white veya black)'
 
 ## Faz 3 · Izgara ve kare inceleme
 
-Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.11.0 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
+Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.11.1 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
 
 ```powershell
 python -m chessvision --grid
@@ -596,7 +607,7 @@ Varsayılan dosya çalışma dizinindeki [config.yaml](config.yaml). `--config` 
 | Alan | Varsayılan | Açıklama |
 |---|---|---|
 | application.name | ChessVision AI | Pencere adının ön eki |
-| application.version | "0.11.0" | Kurulu paket sürümüyle aynı olmalı |
+| application.version | "0.11.1" | Kurulu paket sürümüyle aynı olmalı |
 | capture.monitor | 1 | Fiziksel monitör listesinde 1'den başlayan sıra |
 | capture.target_fps | 30 | 1–1000 arasında tam sayı, erişilebilir hız donanıma bağlı |
 | capture.mode | full | `full` veya `region` |
@@ -627,6 +638,9 @@ Varsayılan dosya çalışma dizinindeki [config.yaml](config.yaml). `--config` 
 | tracking.grace_ms | 800 | Açıklanamayan tahta için uyarıdan önceki bekleme |
 | tracking.queue | 64 | Bekleyebilecek onaylı konum sayısı |
 | tracking.moved_ms | 900 | MOVE_DETECTED yazısının görünme süresi |
+| tracking.assist | true | Şüpheli tahtayı, uyan tek yasal hamleyle açıkla |
+| tracking.max_hidden | 8 | Açıklanamadan kalabilecek en çok kare |
+| live.assist_ms | 500 | Şüpheli okumanın kanıt sayılması için durağan kalma süresi |
 | engine.enabled | true | Motor sayfaları |
 | engine.path | null | Başka bir UCI motorunun yolu. `null` kurulu kopyayı bulur |
 | engine.threads, engine.hash_mb | 4, 256 | İş parçacığı ve bellek tablosu (MiB) |
@@ -691,6 +705,7 @@ src/chessvision/
     game_state.py, tracker.py      Oyun ağacı ve durum makinesi
     service.py                     İş parçacığı ve sınırlı kuyruk
     session.py, pgn_exporter.py    Yerel oturum ve PGN
+    diagnosis.py                   Teşhis kaydı ve ekransız yineleme
     view.py, panel.py, inspector.py  Sayfalar, tuşlar, adım adım oynatma
     scenarios.py, stress.py, evaluation.py  Hikâyeler ve ölçümler
   live/
@@ -700,6 +715,7 @@ src/chessvision/
     inference_engine.py            Özel CNN ve şablon motorları
     temporal_filter.py, board_state.py, stability.py  Kararlılık ve geçmiş
     confidence.py, placement.py    Şüphe denetimleri
+    overlay.py, explain.py         Rozet ayırma ve ret nedenleri
     frame_manager.py, performance.py  Tek karelik kutu ve sayaçlar
     scenes.py, transitions.py, replay.py  Çizilmiş diziler ve oynatma
     robustness.py, evaluation.py   Çevrimdışı ölçümler

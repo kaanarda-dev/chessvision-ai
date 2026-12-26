@@ -146,7 +146,7 @@ Yeni tuşlar: `W` yeni oyun, `I` FEN veya PGN alma, `U` FEN kopyalama, `E` PGN v
 - Üç veya daha çok yarım hamle kaçarsa çoğu zaman `DESYNCHRONIZED` olur. Nadiren kısa ve yanlış bir açıklama bulunur ve turuncu görünür.
 - Aynı görünen iki konum arasındaki atlama görülemez.
 - Yanlış karede uzun süre tutulan taş yasal bir hamleye denk gelirse kabul edilir. Taş bırakılınca doğru hamle yeni dal olarak eklenir, yanlış dal silinmez.
-- 75 hamle ve beş tekrar kuralı bildirilmez.
+- 75 hamle ve beş tekrar kuralı bildirilmez (0.11.1'de eklendi).
 - Başlangıç alanları ilk hamleden sonra tıklanarak doldurulamaz, tam FEN `I` ile girilir.
 - Takip, tanımanın tek yeşil-krem temasına bağlıdır.
 
