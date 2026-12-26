@@ -1,4 +1,4 @@
-# Phase 8.4.1. One board theme and one piece design. No training settings here.
+# Phase 8.4. One board theme and one piece design.
 specialist:
   theme_id: green_cream_01
   style_id: classic_shaded_01
@@ -33,3 +33,16 @@ specialist:
       jpeg: 0.15
       resolution: 0.2
       blur: 0.05
+
+# Phase 8.4.2. "specialist train" copies this into a frozen protocol first.
+experiment:
+  epochs: 40
+  batch_size: 32
+  seeds: [42, 123, 2026]
+  scratch_learning_rate: 0.001
+  fine_tune_learning_rate: 0.0001
+  weight_decay: 0.0001  # Convolution and linear weights only.
+  final_rate_share: 0.01  # Cosine schedule ends at this share of the first rate.
+  # Draws per epoch. 12 x 140 + 240 = 1920, the squares of 30 training boards.
+  piece_draws: 140
+  empty_draws: 240

@@ -122,8 +122,9 @@ def compare(
         created_at=datetime.now().isoformat(timespec="seconds"),
         split=part,
         boards=[r["id"] for r in measured],
-        specialist_cnn="not trained (Phase 8.4.2)",
     )
+    if final and (store.root / "experiments/final_access.json").is_file():
+        raise ValueError("The final boards were already measured. See evaluate")
     if not measured:
         return base | dict(status=f"no {part} boards, nothing was measured")
     training = [r for r in rows if split[r["id"]] == "train"]

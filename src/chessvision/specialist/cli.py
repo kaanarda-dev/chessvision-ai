@@ -18,7 +18,7 @@ from .store import Store
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="chessvision specialist",
-        description="Collect a reviewed dataset for one board theme and piece design.",
+        description="Dataset, models and evaluation for one board theme.",
     )
     p.add_argument("--root", type=Path, help="Collection folder (default: local data)")
     p.add_argument("--config", type=Path, help="Settings (default: ./specialist.yaml)")
@@ -40,7 +40,21 @@ def parser() -> argparse.ArgumentParser:
     b.add_argument(
         "--final", action="store_true", help="Open the reserved boards. Do this once"
     )
-    for item in (r, b):
+    t = topics.add_parser("train", help="Freeze a protocol, train all runs, select")
+    t.add_argument("--data", help="Export folder name (default: the newest)")
+    t.add_argument("--resume", action="store_true", help="Continue an experiment")
+    e = topics.add_parser("evaluate", help="Final measurement of a frozen selection")
+    e.add_argument(
+        "--final", action="store_true", help="Open the reserved boards. Works once"
+    )
+    m = topics.add_parser("benchmark", help="Latency on boards outside the test part")
+    m.add_argument("--repeats", type=int, default=20)
+    g = topics.add_parser("report", help="Local figures and tables")
+    v = topics.add_parser("results", help="Browse the stored final predictions")
+    for item in (t, e, m, g, v):
+        item.add_argument("--run", help="Experiment name (default: the newest)")
+    e.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
+    for item in (r, b, t):
         item.add_argument("--checkpoint", help="Phase 7 run name, folder or best.pt")
         item.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
     return p
@@ -74,8 +88,93 @@ def stats_text(s: dict) -> str:
     return "\n".join(lines)
 
 
+def experiments(args, store: Store) -> int:
+    """Phase 8.4.2. PyTorch is imported only by the parts that need it."""
+    from chessvision.ml.specialist import protocol
+
+    root = store.root / "experiments"
+    if args.topic == "train":
+        from chessvision.ml.specialist import selection, training
+
+        if args.resume:
+            run = protocol.find(root, args.run)
+        else:
+            if args.run:
+                raise ValueError("--run needs --resume. A new experiment gets a name")
+            run = new_experiment(args, store, root)
+        print(f"Experiment {run.name}", flush=True)
+        training.run_all(run)
+        found = selection.freeze(run)
+        show({k: v for k, v in found.items() if k != "checkpoints"})
+        return 0
+    run = protocol.find(root, args.run)
+    if args.topic == "evaluate":
+        from chessvision.ml.specialist import campaign
+
+        if args.final:
+            found, new = campaign.measure(run, store.root, device=args.device)
+        else:
+            found, new = campaign.cached(run), False
+        print("Measured now" if new else "Stored result, no board was opened")
+        print(result_table(found))
+    elif args.topic == "benchmark":
+        from chessvision.ml.specialist.benchmark import measure
+
+        show(measure(run, store.root, repeats=args.repeats)["methods"])
+    elif args.topic == "report":
+        from chessvision.ml.specialist.reporting import report
+
+        print(report(run))
+    else:
+        from .viewer import inspect
+
+        inspect(run)
+    return 0
+
+
+def new_experiment(args, store: Store, root: Path) -> Path:
+    from chessvision.ml.generalization import locate
+    from chessvision.ml.specialist import protocol, training
+    from chessvision.ml.training.experiment import default_experiments
+
+    folder = store.root / "exports"
+    found = sorted(
+        folder.glob("*/complete.json"), key=lambda p: p.stat().st_mtime, reverse=True
+    )
+    if args.data:
+        found = [p for p in found if p.parent.name == args.data]
+    if not found:
+        raise ValueError("No matching export. Run: specialist validate --export")
+    general, _ = locate(args.checkpoint, default_experiments())
+    return protocol.create(
+        root,
+        found[0].parent,
+        protocol.load_plan(args.config),
+        store.settings,
+        training.describe_general(general),
+        device=args.device,
+    )
+
+
+def result_table(found: dict) -> str:
+    lines = [
+        f"{'Method':<20}{'Square':>9}{'Occupied':>10}{'Empty':>8}{'F1':>8}"
+        f"{'Exact':>8}{'Pipeline':>10}"
+    ]
+    for name, m in found["methods"].items():
+        s, b, a = m["squares"], m["boards"], m["automatic"]
+        lines.append(
+            f"{name:<20}{s['accuracy']:>9.4f}{s['occupied_accuracy']:>10.4f}"
+            f"{s['empty_accuracy']:>8.4f}{s['macro_f1']:>8.4f}"
+            f"{b['exact']:>5}/{b['boards']}{a['exact']:>7}/{a['boards']}"
+        )
+    return "\n".join(lines)
+
+
 def dispatch(args) -> int:
     store = Store(args.root, load_settings(args.config))
+    if args.topic in ("train", "evaluate", "benchmark", "report", "results"):
+        return experiments(args, store)
     if args.topic == "reference":
         from . import reference
 
