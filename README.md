@@ -1,8 +1,8 @@
-# ChessVision AI · 0.6.0
+# ChessVision AI · 0.7.0
 
-ChessVision AI, çevrimdışı satranç eğitimi ve izinli araştırmalar için görüntü yakalar, dijital satranç tahtasını bulur ve 64 kareye ayırır. Hedef, bütünüyle görünen ve kenarları görüntü eksenlerine paralel tahtalardır. İlk CNN mimarisi hazırdır, ancak **henüz eğitilmemiştir**. Eğitim ve taş sınıflandırması ileriki fazlardadır.
+ChessVision AI, çevrimdışı satranç eğitimi ve izinli araştırmalar için görüntü yakalar, dijital satranç tahtasını bulur ve 64 kareye ayırır. Hedef, bütünüyle görünen ve kenarları görüntü eksenlerine paralel tahtalardır. CNN sentetik karelerle eğitildi. **Gerçek ekran görüntülerindeki taş tanıma başarısı ölçülmedi** ve model henüz canlı önizlemeye bağlı değildir.
 
-[Güncel durum](docs/PROJECT_STATUS.md) · [Mimari](docs/ARCHITECTURE.md) · [Deneyler](docs/EXPERIMENTS.md) · [Yol haritası](docs/ROADMAP.md) · [Faz 6 raporu](docs/faz_6_raporu.md)
+[Güncel durum](docs/PROJECT_STATUS.md) · [Mimari](docs/ARCHITECTURE.md) · [Deneyler](docs/EXPERIMENTS.md) · [Yol haritası](docs/ROADMAP.md) · [Faz 7 raporu](docs/faz_7_raporu.md)
 
 **Başlangıçta ekran yakalama, otomatik tespit ve ızgara kapalıdır.** D tespiti, I ızgarayı etkinleştirir. Boşluk tuşu yakalamayı başlatır. `--benchmark` gerçek yakalamayı hemen başlatır. `--benchmark-detection` ve `--benchmark-grid` yapay veriler kullanır. Uygulama ekran içeriğini ağ üzerinden göndermez. S özgün kareyi, K doğrulanmış tahtayı, E tahta ve hücre kümesini diske yazar. OneDrive gibi eşitleme yazılımları bu dosyaları yükleyebilir. Hassas kayıtlar için `screenshots.directory` ve `grid.directory` ayarlarını eşitlenmeyen klasörlere yönlendirin.
 
@@ -17,7 +17,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip check
 ```
 
-Çalışma zamanı için NumPy, OpenCV, MSS, psutil, PyYAML ve python-chess gerekir. Geliştirici ekleri pytest, pytest-cov ve Ruff'tır. `ml` eki PyTorch'u kurar ve yalnızca `chessvision model` komutları için gerekir. CUDA sürümü CUDA kitaplıklarıyla birlikte yaklaşık 2,3 GB indirilir. NVIDIA GPU yoksa `--extra-index-url` bölümünü çıkarın. Yalnızca uygulama için kurulum komutunda `-e "."` kullanabilirsiniz. Sürüm veya bağımlılık değişiminden sonra mevcut sanal ortamda kurulum komutunu tekrarlayın. VS Code'da **Python: Select Interpreter** ile `.venv\Scripts\python.exe` dosyasını seçin.
+Çalışma zamanı için NumPy, OpenCV, MSS, psutil, PyYAML ve python-chess gerekir. Geliştirici ekleri pytest, pytest-cov ve Ruff'tır. `ml` eki PyTorch'u kurar ve yalnızca `chessvision model` ve `chessvision train` komutları için gerekir. Eğitim grafikleri için Matplotlib de bu ekle gelir. CUDA sürümü CUDA kitaplıklarıyla birlikte yaklaşık 2,3 GB indirilir. NVIDIA GPU yoksa `--extra-index-url` bölümünü çıkarın. Yalnızca uygulama için kurulum komutunda `-e "."` kullanabilirsiniz. Sürüm veya bağımlılık değişiminden sonra mevcut sanal ortamda kurulum komutunu tekrarlayın. VS Code'da **Python: Select Interpreter** ile `.venv\Scripts\python.exe` dosyasını seçin.
 
 ## Başlatma
 
@@ -43,6 +43,37 @@ python -m chessvision --grayscale
 python -m chessvision --no-hud
 python -m chessvision --config .\config.yaml --monitor 1 --fps 30 --grayscale --no-hud
 ```
+
+## Faz 7 · Eğitim ve kontrollü deneyler
+
+[Faz 7 mühendislik raporu](docs/faz_7_raporu.md) · [Eğitim dersi](docs/55_model_egitimi.md) · [Ayarlar](ml.yaml)
+
+A, B ve C deneyleri aynı başlangıç ağırlıkları, örnek sırası ve öğrenme oranlarıyla eğitilir. Yalnızca artırma profili değişir: NONE, LIGHT, STANDARD.
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+$ver = 'chessvision_v1_20261225_142200_pilot_8d25734c'
+& $py -m chessvision train --all --device cuda --dataset $ver
+& $py -m chessvision train --experiment A --dataset $ver
+& $py -m chessvision train --status
+& $py -m chessvision train --resume CALISMA_KIMLIGI
+& $py -m chessvision train --compare
+& $py -m chessvision train --report
+```
+
+| Seçenek | Anlamı |
+|---|---|
+| --experiment A, B, C | Yalnızca bir deneyi içeren yeni bir çalışma başlatır |
+| --all | Üç deneyi sırayla çalıştırır, sonunda raporu üretir |
+| --resume | Yarım kalan çalışmayı kayıtlı ayarlarıyla sürdürür. Ayar değişikliği kabul etmez, tamamlanan deneyi yinelemez |
+| --compare, --report | Tabloları veya bütün grafikleri yeniler. `--run` verilmezse son çalışma seçilir |
+| --epochs | Kosinüs takviminin süresini de değiştirir |
+| --batch-size, --workers, --seed, --device, --config | `ml.yaml` değerini bu çalışma için değiştirir |
+| --output | Çalışmaların üst klasörü |
+
+`--all` ve `--experiment` her seferinde **yeni** bir çalışma oluşturur. Ctrl+C son tamamlanan epoch'u korur. Çıktılar proje OneDrive altındayken `%LOCALAPPDATA%\ChessVision\experiments` klasöründedir.
+
+**Ölçüm (26 Aralık 2026, tek tohum, sentetik doğrulama):** üç model de 975 karenin tamamını doğru bildi. Doğrulama kümesi profilleri ayıramadı. Kayba göre ön aday C'dir (STANDARD, epoch 28). Bu sonuç test veya gerçek ekran başarısı değildir.
 
 ## Faz 6 · CNN ve PyTorch
 
@@ -263,7 +294,7 @@ $side = Read-Host 'Alttaki taraf (white veya black)'
 
 ## Faz 3 · Izgara ve kare inceleme
 
-Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.6.0 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
+Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.7.0 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
 
 ```powershell
 python -m chessvision --grid
@@ -397,7 +428,7 @@ Varsayılan dosya çalışma dizinindeki [config.yaml](config.yaml). `--config` 
 | Alan | Varsayılan | Açıklama |
 |---|---|---|
 | application.name | ChessVision AI | Pencere adının ön eki |
-| application.version | "0.6.0" | Kurulu paket sürümüyle aynı olmalı |
+| application.version | "0.7.0" | Kurulu paket sürümüyle aynı olmalı |
 | capture.monitor | 1 | Fiziksel monitör listesinde 1'den başlayan sıra |
 | capture.target_fps | 30 | 1–1000 arasında tam sayı, erişilebilir hız donanıma bağlı |
 | capture.mode | full | `full` veya `region` |
@@ -443,6 +474,15 @@ Sıra soldan uzaklık, üstten uzaklık, genişlik ve yüksekliktir. Başlangı�
 src/chessvision/
   ml/
     cli.py                         model komutları
+    training/cli.py                train komutları
+    training/optimizer.py          Ağırlık azaltma grupları ve kosinüs takvimi
+    training/trainer.py            Eğitim ve değerlendirme döngüleri
+    training/runner.py             Sıralı deneyler, seçim ve devam etme
+    training/experiment.py         Çalışma klasörü, özetler ve süreç kilidi
+    training/metrics.py            Karışıklık matrisi, F1 ve seçim kuralı
+    training/analysis.py           Hata grupları ve eşli karşılaştırma
+    training/reporting.py          Türkçe grafikler ve karşılaştırma raporu
+    training/monitoring.py         GPU, bellek ve ilerleme satırı
     core/configuration.py          ml.yaml doğrulaması
     core/device.py                 CUDA hesabı ve cihaz seçimi
     core/reproducibility.py        Tohum ve belirlenebilir algoritmalar
@@ -599,7 +639,7 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 - **Düşük hız.** Daha küçük bir bölge veya önizleme seçin. Diskte PNG kodlama ve kaydetme eşzamanlıdır, kısa bir duraklamaya neden olabilir. Çok dar alanlarda panel okunmayabilir.
 - **Kayıt başarısız.** Yazma iznini, boş alanı ve `logs/chessvision.log` dosyasını kontrol edin. JSON günlükleri 1 MB sınırında döner ve üç yedek tutulur.
 - **PyTorch bulunamadı veya CUDA kapalı.** `model check-device` çıktısına bakın. `CPU-only PyTorch build` yazıyorsa kurulumu `cu132` adresiyle yenileyin.
-- GPU yalnızca `chessvision model` komutlarında kullanılır. Bu sürüm eğitilmiş model, satranç motoru veya otomatik hamle içermez. Paket sürümünün kaynağı `pyproject.toml` dosyasıdır.
+- GPU yalnızca `chessvision model` ve `chessvision train` komutlarında kullanılır. Eğitilmiş ağırlıklar depoya konmaz, çalışma klasöründe durur. Bu sürüm satranç motoru veya otomatik hamle içermez. Paket sürümünün kaynağı `pyproject.toml` dosyasıdır.
 
 ## Türkçe dersler
 
@@ -657,6 +697,19 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 52. [AdamW](docs/52_adamw.md)
 53. [GPU ve CUDA](docs/53_gpu_ve_cuda.md)
 54. [ChessVisionNet mimarisi](docs/54_chessvisionnet_mimarisi.md)
+55. [Model eğitimi](docs/55_model_egitimi.md)
+56. [Training loop](docs/56_training_loop.md)
+57. [Learning rate](docs/57_learning_rate.md)
+58. [Weight decay](docs/58_weight_decay.md)
+59. [Learning rate scheduler](docs/59_learning_rate_scheduler.md)
+60. [Epoch ve iteration](docs/60_epoch_ve_iteration.md)
+61. [Accuracy ve loss](docs/61_accuracy_ve_loss.md)
+62. [Precision, recall ve F1](docs/62_precision_recall_f1.md)
+63. [Confusion matrix](docs/63_confusion_matrix.md)
+64. [Overfitting analizi](docs/64_overfitting_analizi.md)
+65. [Checkpoint ve resume](docs/65_checkpoint_ve_resume.md)
+66. [Kontrollü deney tasarımı](docs/66_kontrollu_deney_tasarimi.md)
+67. [Model seçimi](docs/67_model_secimi.md)
 
 ## Yol haritası
 
@@ -667,7 +720,7 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 | 4 | Sentetik veri kümesi üretimi, etiketleme ve denetim — 0.4.0 sürümünde uygulandı |
 | 5 | Veri artırma ve eğitim verisi hattı — 0.5.0 sürümünde uygulandı |
 | 6 | Evrişimli sinir ağı (CNN) mimarisi ve PyTorch — 0.6.0 sürümünde uygulandı |
-| 7 | Model eğitimi |
+| 7 | Model eğitimi ve kontrollü deneyler — 0.7.0 sürümünde uygulandı |
 | 8 | Model değerlendirme |
 | 9 | Gerçek zamanlı taş sınıflandırması |
 | 10 | Konumun yeniden oluşturulması ve FEN üretimi |

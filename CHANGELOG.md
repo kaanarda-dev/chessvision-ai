@@ -1,5 +1,17 @@
 # Değişiklik günlüğü
 
+## 0.7.0 — 2026-12-26
+
+### Faz 7
+
+- `chessvision train` komutları, eğitim döngüsü, ölçütler, atomik checkpoint, devam etme ve süreç kilidi eklendi.
+- NONE, LIGHT ve STANDARD deneyleri 30'ar epoch çalıştırıldı. Üçü de 975 sentetik doğrulama karesini doğru bildi, profiller ayrıştırılamadı. Test bölümü açılmadı.
+- Ağırlık azaltma yalnızca evrişim ve doğrusal ağırlıklara uygulanıyor. TF32 eğitimde kapalı.
+- `ml.yaml` onaylanan ayarlara geçti: 4 worker, 128 MiB toplam önbellek ve yeni `training` bölümü.
+- Checkpoint biçimi 2 oldu, `training` alanı eklendi. Biçim 1 dosyaları okunmaya devam eder.
+- `ml` ekine Matplotlib eklendi. Git, model ağırlıklarını ve deney klasörlerini yok sayar.
+- 55–67. dersler eklendi. [Ölçümler ve sınırlamalar](docs/faz_7_raporu.md).
+
 ## 0.6.0 — 2026-12-25
 
 ### Faz 6

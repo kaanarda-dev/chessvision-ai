@@ -84,4 +84,4 @@ p = predict_probabilities(model, x)  # [8, 13], satır toplamı 1
 1. Evrişim parametresi giriş ve çıkış kanallarının çarpımıyla büyür, en çok kanal oradadır. 2. Parametre değişmezdi. Evrişim MAC'ı dört katına çıkardı. Bu sürüm yine de yalnızca 64 × 64 kabul eder.
 </details>
 
-[Yol haritası](ROADMAP.md)
+[Model eğitimi](55_model_egitimi.md)

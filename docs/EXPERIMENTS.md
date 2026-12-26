@@ -13,31 +13,40 @@ Ham JSON kayıtları `%LOCALAPPDATA%\ChessVision\model_runs` altındadır (proje
 
 F6-3 **ezberleme** denetimidir. Doğrulama ve test bölümleri kullanılmadı. Üretim modeli kaydedilmedi. Kıyaslamalar [Faz 6 raporundadır](faz_6_raporu.md).
 
-## Planlanan Faz 7 deneyleri
+## Faz 7 kontrollü deneyleri
 
-**Çalıştırılmadı.** Tek değişken artırma profilidir.
+Çalışma `phase7_20261226_131019_5491ee`, 26 Aralık 2026. Kayıtlar `%LOCALAPPDATA%\ChessVision\experiments` altındadır. Tek değişken artırma profilidir, tohum 42'dir.
 
-| Deney | Model | Artırma | İlk epoch bütçesi |
-|---|---|---|---:|
-| A | ChessVisionNetV1 | NONE | 30 |
-| B | ChessVisionNetV1 | LIGHT | 30 |
-| C | ChessVisionNetV1 | STANDARD | 30 |
+| | A NONE | B LIGHT | C STANDARD |
+|---|---:|---:|---:|
+| Tamamlanan epoch | 30 | 30 | 30 |
+| Seçilen epoch | 30 | 30 | 28 |
+| Doğrulama hatası (975 kare) | 0 | 0 | 0 |
+| Doğrulama makro F1 | 1,00000 | 1,00000 | 1,00000 |
+| Doğrulama kaybı | 0,000254 | 0,000231 | 0,000159 |
+| Eğitim süresi | 1 dk 46 sn | 1 dk 46 sn | 1 dk 49 sn |
 
-### Aynı kalacaklar
+**Yorum.** Profiller ayrıştırılamadı (tavan etkisi). C yalnızca kayıpla seçilen ön adaydır. Ayrıntı: [Faz 7 raporu](faz_7_raporu.md).
 
-Başlangıç ağırlıkları, veri sürümü ve imzası, eğitim ve doğrulama bölümleri, optimize edici, öğrenme oranı takvimi, batch size, örnek sırası, değerlendirme yöntemi. Bugünkü kodda bunun karşılığı:
+### Sabit tutulanlar
 
-- Ağırlıklar: `build_model(config, seed)` aynı tohumda özdeş tensör üretir.
-- Sıra: `Dataset.order(epoch)` artırma profiline bağlı değildir.
-- Hassasiyet: float32/AMP ve TF32 ayarı üç deneyde aynı olmalı ve kaydedilmelidir.
+Başlangıç ağırlıkları (`63ad5a795128…`), veri imzası, normalizasyon, örnek sırası, öğrenme oranları, dropout akışı, FP32, TF32 kapalı, batch 64. Karşılaştırma komutu sıra veya öğrenme oranı farklıysa hata verir.
 
-### Ölçülecekler
+### Ek ölçüm: doğrulama ne kadar kolay?
 
-Eğitim ve doğrulama kaybı, doğruluk, makro F1, sınıf başına precision ve recall, beyaz ve siyah taş farkı, karışıklık matrisi, süre, VRAM, genelleme farkı. Artırmalı eğitimde eğitim doğruluğu zorlaştırılmış görüntülerde ölçülür. Genelleme farkı için ayrıca **artırmasız eğitim karelerinde** eval ölçümü alınmalıdır.
+Ham pikselde en yakın eğitim karesi 975 doğrulama karesinin 662'sini doğru bilir (%67,90). İki bölüm aynı 10 temayı ve 5 taş stilini paylaşır.
 
-### Karar kuralları
+## Hipotezler (sınanmadı)
 
-- Test bölümü model seçimi bitene kadar kapalı kalır.
-- Sınıf başına 75 doğrulama örneğinde bir hata recall'u 1,33 puan değiştirir. Küçük farklar için en az üç tohum gerekir.
-- STANDARD retleri beyaz taşlarda daha sıktır (487/489 kırpılma). Beyaz ve siyah sonuçları ayrı raporlanır. Artırma ayarı sessizce değiştirilmez.
-- Pilot sonuçları görülmeden full veri üretilmez.
+| Hipotez | Nasıl sınanır? |
+|---|---|
+| Artırma, görülmemiş taş stillerinde yarar sağlar | Stil ayıran veri sürümü, üç profil, en az üç tohum |
+| 3–12. epoch'taki doğrulama düşüşleri BatchNorm birikmiş istatistiklerinden gelir | Ağırlıkları saklayıp istatistikleri yeniden hesaplamak |
+| Beyaz taşlardaki sık kırpılma retleri beyaz taş başarısını düşürür | Hata üretebilen daha zor bir kümede ret ve hata ilişkisi |
+| Daha küçük bir ağ aynı sonucu verir | Kanal sayısı azaltılmış ağ, aynı protokol |
+
+## Karar kuralları
+
+- Test bölümü Faz 8'de, yalnızca seçilen modelle bir kez ölçülür.
+- Sınıf başına 75 örnekte bir hata recall'u 1,33 puan değiştirir. Küçük farklar için en az üç tohum gerekir.
+- Artırma ayarı sessizce değiştirilmez.

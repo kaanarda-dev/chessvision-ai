@@ -11,8 +11,8 @@ Durum yalnızca yapılmış ve doğrulanmış işe göre güncellenir. Ayrıntı
 | 4 | Veri kümesi üretimi | Tamamlandı (smoke, pilot). Full üretilmedi |
 | 5 | Veri artırma | Tamamlandı |
 | 6 | CNN mimarisi ve PyTorch | Tamamlandı (0.6.0) |
-| 7 | Eğitim ve kontrollü deneyler | Sırada |
-| 8 | Değerlendirme ve hata analizi | Planlandı |
+| 7 | Eğitim ve kontrollü deneyler | Tamamlandı (0.7.0). Doğrulama tavana ulaştı, profiller sıralanamadı |
+| 8 | Değerlendirme ve hata analizi | Sırada |
 | 9 | Gerçek zamanlı taş sınıflandırma | Planlandı |
 | 10 | Konum ve oyun durumu | Planlandı |
 | 11 | Stockfish entegrasyonu | Planlandı |
@@ -21,11 +21,13 @@ Durum yalnızca yapılmış ve doğrulanmış işe göre güncellenir. Ayrıntı
 | 14 | Yapay zekâ destekli satranç koçu | Planlandı |
 | 15 | Paketleme ve optimizasyon | Planlandı |
 
-## Faz 7'nin sınırları
+## Faz 8 için öneriler
 
-- [EXPERIMENTS.md](EXPERIMENTS.md) içindeki A, B ve C deneyleri yalnızca artırma profilinde farklılaşır.
-- Test bölümü model seçimi bitene kadar açılmaz. `open_split` bunu varsayılan olarak engeller.
-- Pilot sonuçları incelenmeden full veri üretilmez.
+1. Test bölümünü yalnızca seçilen C modeliyle bir kez ölçmek.
+2. Görülmemiş taş stili ve tema içeren yeni bir veri sürümü kurmak, artırma sorusunu orada en az üç tohumla yinelemek.
+3. Kare kaymasına ve gerçek, elle doğrulanmış karelere dayanıklılığı ayrı ölçmek.
+
+Full veri üretimi ikinci maddeden önce anlamlı değildir. Mevcut zorluk düzeyinde pilot zaten tavana ulaşıyor.
 
 ## B aşaması: kendi satranç zekâmız
 

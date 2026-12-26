@@ -16,6 +16,9 @@ data/exports/
 chessvision_v1_*/
 real_reviewed/
 augmentation_runs/
+*.pt
+*.pth
+experiments/
 models/*
 !models/.gitkeep
 .vscode/

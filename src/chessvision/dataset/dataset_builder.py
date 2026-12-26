@@ -32,7 +32,15 @@ from .piece_assets import ASSETS
 from .position_generator import checked, digest, generate
 from .themes import THEMES
 
-COMPATIBLE = {("0.5.0", "0.4.0"), ("0.6.0", "0.4.0"), ("0.6.0", "0.5.0")}
+COMPATIBLE = {
+    (new, old)
+    for new, olds in {
+        "0.5.0": ("0.4.0",),
+        "0.6.0": ("0.4.0", "0.5.0"),
+        "0.7.0": ("0.4.0", "0.5.0", "0.6.0"),
+    }.items()
+    for old in olds
+}
 
 
 def config_for(plan: Plan, version: str) -> dict:
@@ -59,7 +67,7 @@ def plan_at(root: Path) -> Plan:
     )
     plan = Plan(**doc["plan"])
     expected = config_for(plan, root.name)
-    # Phases 5 and 6 retain the procedural-v1 renderer and class contract unchanged.
+    # Phases 5 to 7 retain the procedural-v1 renderer and class contract unchanged.
     # Extend this list only after confirming that a release does the same.
     if (__version__, doc["application"]) in COMPATIBLE:
         expected["application"] = doc["application"]

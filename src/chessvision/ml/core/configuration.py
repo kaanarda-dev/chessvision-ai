@@ -53,20 +53,22 @@ class ModelConfig:
 class DeviceConfig:
     target: str = "auto"
     mixed_precision: bool = False
+    tf32: bool = False
 
     def __post_init__(self):
         if self.target not in ("auto", "cuda", "cpu"):
             raise ValueError("device.target must be auto, cuda or cpu")
         _boolean(self.mixed_precision, "device.mixed_precision")
+        _boolean(self.tf32, "device.tf32")
 
 
 @dataclass(frozen=True)
 class DataConfig:
     batch_size: int = 64
-    num_workers: int = 0
+    num_workers: int = 4
     pin_memory: bool | str = "auto"
     augmentation: str = "standard"
-    cache_mib: int = 0
+    cache_mib: int = 128
 
     def __post_init__(self):
         _integer(self.batch_size, "data.batch_size", 1, 4096)
@@ -88,11 +90,50 @@ class ExperimentConfig:
         _boolean(self.deterministic, "experiment.deterministic")
 
 
+def _number(value, name, low, high, *, open_low=False):
+    if (
+        type(value) not in (int, float)
+        or not low <= value <= high
+        or (open_low and value == low)
+    ):
+        raise ValueError(f"{name} must be a number in {low}..{high}")
+
+
+@dataclass(frozen=True)
+class TrainingConfig:
+    """AdamW with cosine annealing. Only weights of rank two or more decay."""
+
+    epochs: int = 30
+    learning_rate: float = 1e-3
+    weight_decay: float = 1e-4
+    t_max: int = 30
+    eta_min: float = 1e-5
+    label_smoothing: float = 0.0
+    gradient_clipping: float | None = None
+
+    def __post_init__(self):
+        _integer(self.epochs, "training.epochs", 1, 1000)
+        _integer(self.t_max, "training.t_max", 1, 1000)
+        _number(self.learning_rate, "training.learning_rate", 0, 1, open_low=True)
+        _number(self.weight_decay, "training.weight_decay", 0, 1)
+        _number(self.eta_min, "training.eta_min", 0, self.learning_rate)
+        _number(self.label_smoothing, "training.label_smoothing", 0, 0.5)
+        if self.gradient_clipping is not None:
+            _number(
+                self.gradient_clipping,
+                "training.gradient_clipping",
+                0,
+                1e6,
+                open_low=True,
+            )
+
+
 SECTIONS = dict(
     model=ModelConfig,
     device=DeviceConfig,
     data=DataConfig,
     experiment=ExperimentConfig,
+    training=TrainingConfig,
 )
 
 
@@ -102,6 +143,7 @@ class MLConfig:
     device: DeviceConfig = field(default_factory=DeviceConfig)
     data: DataConfig = field(default_factory=DataConfig)
     experiment: ExperimentConfig = field(default_factory=ExperimentConfig)
+    training: TrainingConfig = field(default_factory=TrainingConfig)
 
     @classmethod
     def from_mapping(cls, raw):

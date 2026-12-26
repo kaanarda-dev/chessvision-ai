@@ -2,7 +2,7 @@
 
 Dijital satranç tahtasını ekran görüntüsünden anlayan masaüstü uygulaması. Hedef: tahtayı bul, 64 kareyi çıkar, kendi CNN'imizle taşları tanı, FEN üret, eğitsel analiz sun. İnsanlar arası maçlarda gizli yardım hedef dışıdır.
 
-- **Sürüm:** 0.6.0 · **Faz:** 6 tamamlandı, sırada Faz 7 (eğitim). Model **eğitilmedi**.
+- **Sürüm:** 0.7.0 · **Faz:** 7 tamamlandı, sırada Faz 8 (değerlendirme). Ön aday model C, epoch 28. Test bölümü **açılmadı**, gerçek ekran başarısı **ölçülmedi**.
 - **Güncel durum:** @docs/PROJECT_STATUS.md
 - Yol haritası: `docs/ROADMAP.md` · Deneyler: `docs/EXPERIMENTS.md` · Mimari: `docs/ARCHITECTURE.md`
 
@@ -23,6 +23,7 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -m chessvision dataset --help      # Faz 4
 & $py -m chessvision augment --help      # Faz 5
 & $py -m chessvision model --help        # Faz 6
+& $py -m chessvision train --help        # Faz 7
 & $py -m pytest -q                       # testler, GPU yoksa GPU testleri atlanır
 & $py -m ruff check . ; & $py -m ruff format --check . ; & $py -m pip check
 ```
@@ -31,11 +32,11 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 
 ## Kaynak kod
 
-`src/chessvision/`: `capture`, `processing`, `detection`, `grid`, `visualization`, `dataset`, `augmentation`, `core`, `ml` (`core`, `models`, `data`, `diagnostics`). Ayarlar: `config.yaml`, `augmentation.yaml`, `ml.yaml`. PyTorch yalnızca `ml` içinde içe aktarılır, diğer komutlar onsuz çalışmalıdır.
+`src/chessvision/`: `capture`, `processing`, `detection`, `grid`, `visualization`, `dataset`, `augmentation`, `core`, `ml` (`core`, `models`, `data`, `diagnostics`, `training`). Ayarlar: `config.yaml`, `augmentation.yaml`, `ml.yaml`. PyTorch yalnızca `ml` içinde içe aktarılır, diğer komutlar onsuz çalışmalıdır.
 
 ## Veri
 
-- Proje OneDrive altında olduğunda veri `%LOCALAPPDATA%\ChessVision\datasets`, raporlar `augmentation_runs` ve `model_runs` klasörlerindedir. Kodda `dataset.manifest.default_root()` kullan, kullanıcıya özgü yol yazma.
+- Proje OneDrive altında olduğunda veri `%LOCALAPPDATA%\ChessVision\datasets`, raporlar `augmentation_runs` ve `model_runs`, eğitim çalışmaları `experiments` klasöründedir. Kodda `dataset.manifest.default_root()` kullan, kullanıcıya özgü yol yazma.
 - Ana veri: `chessvision_v1_20261225_142200_pilot_8d25734c`. 6.500 kare, 64×64 RGB uint8 PNG, sınıf başına 350/75/75. Klasör adı tohum hesabına girer, **değiştirme**. Pilotu yeniden üretme, üzerine yazma.
 - Düzen: `{train,validation,test}/{class}/*.png`, `manifests/`, `reports/`.
 
@@ -55,12 +56,15 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 
 - Tohum, veri sürümü ve imzası, ayarlar, paket sürümleri kaydedilir. Ayarlar `ml.yaml`'dadır. Kıyaslama önerisini sessizce ayara yazma.
 - Sıra ve artırma `(seed, version, sample, epoch)` ile belirlenir. Her epoch'tan önce `loader.sampler.set_epoch(n)` çağır.
-- Checkpoint'ler `models/` altında (git dışı) veya `model_runs` içinde. `kind="diagnostic"` üretim modeli değildir.
+- Checkpoint'ler git dışındadır: `experiments/<çalışma>/<deney>/{best,last}.pt`. `kind="diagnostic"` üretim modeli değildir.
+- `train --all` yeni bir çalışma başlatır. Yarım kalanı `--resume` ile sürdür, tamamlananı yineleme.
+- Deneyler yalnızca artırma profilinde farklılaşır. Sonuç görüldükten sonra ayar değiştirme, yeni hipotezi `docs/EXPERIMENTS.md` içine yaz.
 
 ## Bilinen sınırlar
 
 - Gerçek ekran görüntülerinde taş tanıma başarısı ölçülmedi. Küçük tahtalarda konum hatası kare hizasını belirgin bozar.
-- STANDARD artırmada retlerin 487/489'u piksel kırpılmasından, beyaz taşlarda daha sık. Ayarı değiştirmeden Faz 7'de izle.
+- Doğrulama tavana ulaştı (üç deneyde 975/975). Eğitimle aynı tema ve taş stillerini paylaşır, artırma profillerini ayıramaz.
+- Artırma retleri neredeyse tümüyle piksel kırpılmasından ve beyaz taşlarda daha sık (STANDARD: beyaz %7,86, siyah %2,82).
 - GPU 6 GB VRAM'li dizüstü RTX 4050. Ağ küçük, darboğaz CPU'daki veri hattı.
 
 ## Çalışma kuralları

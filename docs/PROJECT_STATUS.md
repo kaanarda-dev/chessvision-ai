@@ -1,12 +1,13 @@
 # Proje durumu
 
-Son güncelleme: 25 Aralık 2026 · Sürüm 0.6.0 · Faz 6 tamamlandı
+Son güncelleme: 26 Aralık 2026 · Sürüm 0.7.0 · Faz 7 tamamlandı
 
 ## Şu an
 
-- ChessVisionNetV1 yazıldı ve denetlendi. **Eğitilmedi**, taş tanıma başarısı bilinmiyor.
-- PyTorch 2.16.0+cu132 RTX 4050 Laptop üzerinde gerçek hesapla doğrulandı.
-- Sıradaki iş: Faz 7 A, B ve C deneyleri. Tanımları [EXPERIMENTS.md](EXPERIMENTS.md) içindedir.
+- ChessVisionNetV1 üç artırma profiliyle eğitildi. Üç model de 975 **sentetik doğrulama** karesinin tamamını doğru bildi.
+- Bu tavan etkisidir, profiller sıralanamadı. Ön aday: Deney C (STANDARD), epoch 28.
+- Test bölümü açılmadı. Gerçek ekran görüntüsü başarısı ölçülmedi.
+- Çalışma: `%LOCALAPPDATA%\ChessVision\experiments\phase7_20261226_131019_5491ee`. Aday dosya `C_standard\best.pt`.
 
 ## Fazlar
 
@@ -19,18 +20,20 @@ Son güncelleme: 25 Aralık 2026 · Sürüm 0.6.0 · Faz 6 tamamlandı
 | 4 Veri | Tamamlandı | [Rapor](faz_4_raporu.md) |
 | 5 Artırma | Tamamlandı | [Rapor](faz_5_raporu.md) |
 | 6 CNN | Tamamlandı | [Rapor](faz_6_raporu.md) |
-| 7–15 | Başlanmadı | [Yol haritası](ROADMAP.md) |
+| 7 Eğitim | Tamamlandı | [Rapor](faz_7_raporu.md) |
+| 8–15 | Başlanmadı | [Yol haritası](ROADMAP.md) |
 
-## Faz 7 başlamadan karar bekleyenler
+## Faz 8 başlamadan karar bekleyenler
 
-1. Kıyaslama önerisi (batch 64, 4 worker, 128 MiB önbellek) `ml.yaml`'a **yazılmadı**. Kabul edilirse elle seçilecek.
-2. Karma hassasiyet kullanılacak mı? Üç deneyde aynı olmalı.
-3. Ağırlık azaltma BatchNorm ve bias parametrelerine de uygulanacak mı?
+1. Test bölümü yalnızca C modeliyle bir kez ölçülecek mi? (Öneri: evet)
+2. Görülmemiş taş stili ve tema için yeni bir veri sürümü üretilecek mi? Artırma sorusu ancak orada yanıtlanabilir.
+3. İzinli gerçek kareler nasıl toplanıp elle doğrulanacak?
 
 ## Bilinen sorunlar
 
-- Git deposunda hiç commit yok, bütün dosyalar izlenmiyor durumda. Geri dönülebilecek bir sürüm bulunmuyor.
-- `.venv` OneDrive klasörü içinde ve PyTorch ile birkaç GB büyüdü. OneDrive çalışırsa eşitlemeye kalkabilir.
-- C: diskinde yaklaşık 16 GB boş yer var. Full veri üretiminden önce kontrol edilmeli.
-- Windows'ta worker süreçlerinin açılışı 7–44 saniye sürdü. Kalıcı worker şarttır.
-- Pilotun kaynak raporunda `training_ready=false` (Manual review: revalidate) yazıyor. Kaynak değiştirilmedi, geçerli karar dış denetim kaydındadır (`verified=true`).
+- Doğrulama bölümü eğitimle aynı 10 temayı ve 5 taş stilini paylaşıyor. Test bölümü de aynı plandan geliyor.
+- Epoch başına karışıklık matrisi saklanmıyor. 3–12. epoch'taki geçici düşüşler geriye dönük incelenemiyor.
+- `.venv` OneDrive klasörü içinde ve birkaç GB. OneDrive çalışırsa eşitlemeye kalkabilir.
+- C: diskinde yaklaşık 22 GB boş yer var. Full veri üretiminden önce kontrol edilmeli.
+- Windows'ta worker açılışı ilk epoch'u 19–21 saniyeye çıkarıyor. Dört worker toplam yaklaşık 5 GB özel bellek kullanıyor.
+- Pilotun kaynak raporunda `training_ready=false` yazıyor. Geçerli karar dış denetim kaydındadır (`verified=true`).

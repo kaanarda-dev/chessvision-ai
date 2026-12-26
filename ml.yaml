@@ -11,14 +11,25 @@ model:
 device:
   target: auto  # auto, cuda or cpu
   mixed_precision: false
+  tf32: false  # Full float32 products in CUDA convolutions.
 
 data:
   batch_size: 64
-  num_workers: 0
+  num_workers: 4
   pin_memory: auto  # auto, true or false
-  augmentation: standard
-  cache_mib: 0  # Bounded RAM for verified RGB squares and masks, 0 disables it.
+  augmentation: standard  # Phase 7 experiments override this field only.
+  # One shared allocation per split, used by all workers. 0 disables it.
+  cache_mib: 128
 
 experiment:
   seed: 42
   deterministic: true
+
+training:
+  epochs: 30
+  learning_rate: 0.001
+  weight_decay: 0.0001  # Convolution and linear weights only.
+  t_max: 30
+  eta_min: 0.00001
+  label_smoothing: 0.0
+  gradient_clipping: null

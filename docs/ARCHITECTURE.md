@@ -27,8 +27,9 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 | ml.models | Bloklar, ağ, başlatma, isim kaydı, özet | Evet |
 | ml.data | Tensör bağdaştırıcısı, önbellek, DataLoader | Evet |
 | ml.diagnostics | Denetim, kıyaslama, görsel, Model Inspector | Evet |
+| ml.training | Eğitim, seçim, devam etme, analiz, rapor | Evet (`cli` ve `metrics` içe aktarımda PyTorch'suz) |
 
-`chessvision model` dışındaki komutlar PyTorch'u içe aktarmaz. Bunu bir test korur.
+`chessvision model` ve `chessvision train` dışındaki komutlar PyTorch'u içe aktarmaz. Bunu bir test korur.
 
 ## Faz 6 kararları
 
@@ -43,6 +44,18 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 **Checkpoint kısıtlı yüklenir.** `weights_only=True` rastgele Python nesnesi çalıştırmaz. Sınıf sırası, mimari sürümü ve istenirse veri imzası uyuşmazsa yükleme durur. `kind` alanı `diagnostic` ile `trained` modeli ayırır.
 
 **CUDA hesapla doğrulanır.** `auto`, küçük bir matris çarpımını CPU ile karşılaştırır. Başarısızsa uyarı verip CPU'ya geçer. `cuda` açıkça istenmişse hata verir.
+
+## Faz 7 kararları
+
+**Tek paylaşılan başlangıç.** Ağırlıklar çalışma başına bir kez üretilip dosyaya yazılır. Her deney bu dosyayı yükler ve özetini denetler.
+
+**Ayrı rastgelelik akışları.** Sıra ve artırma örnek anahtarından, dropout `(tohum, epoch)` anahtarından türetilir. Bir akış diğerini ilerletemez. Devam eden koşunun kesintisiz koşuyla aynı olması da buna dayanır.
+
+**Son checkpoint esastır.** `history.csv` ve `history.json`, `last.pt` içindeki geçmişten yeniden yazılabilir. Süreç kayıtlar arasında ölürse tutarsızlık kalmaz.
+
+**Sonuç yeniden ölçülür.** Eğitim bitince iki checkpoint diskten yüklenir. Kayıtlı makro F1 ve kaybı üretmezse deney tamamlanmış sayılmaz.
+
+**Karşılaştırma koşulludur.** `collect`, sıra özetleri veya öğrenme oranları farklı deneyleri reddeder.
 
 ## Sürüm uyumluluğu
 

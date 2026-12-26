@@ -14,7 +14,7 @@ from ..models.registry import build_model
 from .configuration import MLConfig
 from .reproducibility import random_state
 
-FORMAT = 1
+FORMAT = 2  # Version 2 adds the training record. Version 1 stays readable.
 KINDS = ("diagnostic", "trained")
 REQUIRED = {
     "format",
@@ -35,6 +35,7 @@ REQUIRED = {
     "epoch",
     "metrics",
     "random_state",
+    "training",
 }
 
 
@@ -66,6 +67,7 @@ def save_checkpoint(
     epoch: int | None = None,
     metrics: dict | None = None,
     include_random_state: bool = False,
+    training: dict | None = None,
 ) -> Path:
     if kind not in KINDS:
         raise ValueError(f"Checkpoint kind must be one of {KINDS}")
@@ -92,6 +94,7 @@ def save_checkpoint(
         epoch=epoch,
         metrics=metrics,
         random_state=random_state() if include_random_state else None,
+        training=training,
     )
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -122,6 +125,8 @@ def load_checkpoint(
         raise
     except Exception as exc:
         raise ValueError(f"Unreadable or unsafe checkpoint: {path}") from exc
+    if isinstance(data, dict) and data.get("format") == 1:
+        data = {**data, "format": FORMAT, "training": None}
     if not isinstance(data, dict) or set(data) != REQUIRED or data["format"] != FORMAT:
         raise ValueError("Unsupported checkpoint format")
     if data["kind"] not in KINDS or (kind and data["kind"] != kind):

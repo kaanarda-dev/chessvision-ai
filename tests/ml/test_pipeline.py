@@ -247,7 +247,7 @@ def test_commands(run, tmp_path, capsys, monkeypatch):
     # One step cannot reach 95 percent, which must be reported as a failure.
     assert run("sanity-check", "--per-class", "2", "--steps", "1") == 1
     assert run("benchmark", "--batch-size", "2", "--budget", "0") == 0
-    assert run("benchmark", "--end-to-end", "--cache-mib", "1") == 0
+    assert run("benchmark", "--end-to-end", "--cache-mib", "1", "--workers", "0") == 0
     loader = ("--batch-size", "8", "--samples", "8", "--no-pin", "--no-persistent")
     assert run("benchmark-loader", "--workers", "0", *loader) == 0
     monkeypatch.setattr(inspector, "inspect", lambda *_: None)
@@ -290,6 +290,7 @@ def test_other_commands_do_not_import_torch():
     code = (
         "import sys; import chessvision.cli, chessvision.dataset.cli, "
         "chessvision.augmentation.cli, chessvision.ml.cli, "
+        "chessvision.ml.training.cli, "
         "chessvision.ml.core.configuration; sys.exit('torch' in sys.modules)"
     )
     assert subprocess.run([sys.executable, "-c", code]).returncode == 0
