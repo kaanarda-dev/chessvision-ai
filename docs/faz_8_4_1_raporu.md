@@ -77,7 +77,7 @@ Ortalama güven doğrularda 0,983, yanlışlarda 0,589. Bu bir tanılamadır, ba
 | S | Başlangıç konumu | oklar, + − | Sınırı 1 piksel oynat |
 | O | Yönü çevir | C | Kategori |
 | G | Izgara | I, K | Kabul edilenlere bak, düzelt |
-| E | Veri kümesi üret | Q | Çık |
+| E | Veri kümesi üret | Q, Q | Çık (iki kez basılır) |
 
 Pencere tahtayı, sınırı, 8×8 ızgarayı, koordinatları, beklenen etiketleri, seçili kareyi, FEN'i, yönü, boyutu, kontrol listesini, sınıf kapsamını ve ilk eksiği gösterir. Kırpılmış tahta, yasa dışı FEN, birebir yinelenen tahta, onaysız kabul ve Studio penceresinin altında kalan alan reddedilir.
 
@@ -141,7 +141,7 @@ Kabul edilen dosyanın üzerine yazılmaz. Düzeltme yeni revizyondur. Geri alma
 
 ## Doğrulama
 
-- 465 test geçti, 1 test atlandı (fiziksel ekran izni ister). Toplam kapsam %98, `specialist` dosyaları %94–100. Ruff ve `pip check` temiz.
+- 466 test geçti, 1 test atlandı (fiziksel ekran izni ister). Toplam kapsam %98, `specialist` dosyaları %94–100. Ruff ve `pip check` temiz.
 - Testler yalnızca projenin kendi çizimlerini kullanır. Gerçek görüntü, pencere veya yakalama gerekmez.
 - Studio gerçek referansla, geçici bir depoda gözle denetlendi. Fiziksel ekran yakalaması çalıştırılmadı.
 

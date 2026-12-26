@@ -257,8 +257,8 @@ def test_browse_and_correct(studio):
     assert studio.store.boards()[1]["category"] == "middlegame"
     press(studio, "i", "i")
     assert studio.mode == "main"
-    press(studio, "i")
-    assert not studio.key("q")
+    press(studio, "i", "q")
+    assert studio.mode == "browse"
 
 
 def test_window_over_region_and_missing_desktop(studio, tmp_path):
@@ -268,7 +268,18 @@ def test_window_over_region_and_missing_desktop(studio, tmp_path):
     studio.desktop = None
     assert "not available" in press(studio, "space")
     assert "not available" in press(studio, "r")
-    assert not studio.key("q") and not studio.key("escape")
+    assert "Nothing to cancel" in press(studio, "escape")
+    assert "again to quit" in press(studio, "q")
+    press(studio, "g", "q")
+    assert not studio.key("q")
+
+
+def test_region_that_is_not_a_board_is_questioned(studio):
+    press(studio, "r")
+    x, y = VIEW[:2]
+    studio.mouse(cv2.EVENT_LBUTTONDOWN, x + 50, y + 50)
+    studio.mouse(cv2.EVENT_LBUTTONUP, x + 150, y + 200)
+    assert "not square" in studio.message
 
 
 def test_export_key(studio):
@@ -305,7 +316,7 @@ def test_desktop_uses_one_picture_per_request(desktop, tmp_path):
 def test_window_loop(desktop, tmp_path, monkeypatch):
     """collect opens ready, handles a key and closes without a capture."""
     _, calls, _ = desktop
-    codes, shown = iter([-1, ord("s"), ord("q")]), []
+    codes, shown = iter([-1, ord("s"), ord("q"), ord("q")]), []
     monkeypatch.setattr(cv2, "namedWindow", lambda *_: None)
     monkeypatch.setattr(cv2, "setMouseCallback", lambda _, f: f(0, 5, 5, 0, None))
     monkeypatch.setattr(cv2, "imshow", lambda _, image: shown.append(image))
@@ -313,7 +324,7 @@ def test_window_loop(desktop, tmp_path, monkeypatch):
     monkeypatch.setattr(cv2, "getWindowProperty", lambda *_: 1)
     monkeypatch.setattr(cv2, "destroyAllWindows", lambda: None)
     assert main(["--root", str(tmp_path), "collect"]) == 0
-    assert len(shown) == 2 and calls == []
+    assert len(shown) == 3 and calls == []
     monkeypatch.setattr(cv2, "getWindowProperty", lambda *_: 0)
     codes = iter([-1])
     assert main(["--root", str(tmp_path), "inspect"]) == 0

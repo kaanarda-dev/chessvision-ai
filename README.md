@@ -48,7 +48,7 @@ Version 0.8.0. The project is **not production-ready**.
 - Three experiments with identical initial weights, sample order and learning rates
 - Resumable training that reproduces an uninterrupted run exactly on the same machine
 - Frozen references, stored raw outputs and a control condition that separates causes of error
-- 465 passing tests and 98% coverage, measured locally on 26 December 2026
+- 466 passing tests and 98% coverage, measured locally on 26 December 2026
 
 ## How it works
 

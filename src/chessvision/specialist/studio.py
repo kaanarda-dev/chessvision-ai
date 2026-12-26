@@ -55,7 +55,7 @@ HELP = (
     "SPACE capture  R region  L load  F FEN  P PGN  T next planned  S start"
     "  O flip  G grid  C category",
     "V verify  ENTER accept  DEL reject  U undo  TAB edit labels  B boundary"
-    "  M draw box  I browse  E export  Q quit",
+    "  M draw box  I browse  E export  Q Q quit",
 )
 
 
@@ -90,6 +90,7 @@ class Studio:
         self.planned: dict | None = None
         self.message = "READY. Capture is off. Press SPACE or L."
         self.browsing = 0
+        self.quitting = False
         self.orientation = "white"
         self.board: chess.Board | None = None
         self.game_id: str | None = None
@@ -414,12 +415,19 @@ class Studio:
                 self.message = "Cancelled"
             return True
         if self.mode == "browse":
-            if low == "q":
-                return False
             self.browse(low)
             return True
-        if low in ("q", "escape"):
-            return False
+        if low == "escape":
+            self.message = "Nothing to cancel. Press Q twice to quit."
+            return True
+        # One accidental key must not close the window.
+        if low == "q":
+            if self.quitting:
+                return False
+            self.quitting = True
+            self.message = "Press Q again to quit. Any other key continues."
+            return True
+        self.quitting = False
         if low in ("left", "right", "up", "down") and self.box:
             dx, dy = dict(left=(-1, 0), right=(1, 0), up=(0, -1), down=(0, 1))[low]
             x, y, w, h = self.box
@@ -504,6 +512,12 @@ class Studio:
                             f"Region {found.width}x{found.height} saved. "
                             "SPACE takes a picture."
                         )
+                        a, b = sorted((found.width, found.height))
+                        if b > 1.15 * a:
+                            self.message = (
+                                f"Region {found.width}x{found.height} is not square. "
+                                "Press R and draw around the whole board."
+                            )
                     else:
                         side = round((found.width + found.height) / 2)
                         self.set_box([found.left, found.top, side, side], "manual")
