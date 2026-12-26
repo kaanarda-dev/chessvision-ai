@@ -29,7 +29,7 @@ ChessVision AI is a Windows desktop project that turns a picture of a digital ch
 
 ## Status
 
-Version 0.10.0. The project is **not production-ready**.
+Version 0.11.0. The project is **not production-ready**.
 
 | Area | State |
 |---|---|
@@ -39,9 +39,9 @@ Version 0.10.0. The project is **not production-ready**.
 | Reserved synthetic test split | Measured once with the selected model |
 | Unseen synthetic piece styles | Measured, weak generalization |
 | Real screenshots | Measured on 15 boards, not usable yet |
-| Live recognition window for one theme | Implemented, measured offline only |
-| Game tracking, FEN and PGN with legal chess rules | Implemented, measured offline only |
-| Engine analysis | Not started |
+| Live recognition window for one theme | Implemented, measured offline, tried by hand |
+| Game tracking, FEN and PGN with legal chess rules | Implemented, measured offline, one manual demonstration |
+| Engine analysis with Stockfish 19 | Implemented, tested with the real engine, not tried together with a physical screen |
 
 ### Highlights
 
@@ -50,7 +50,7 @@ Version 0.10.0. The project is **not production-ready**.
 - Three experiments with identical initial weights, sample order and learning rates
 - Resumable training that reproduces an uninterrupted run exactly on the same machine
 - Frozen references, stored raw outputs and a control condition that separates causes of error
-- 605 passing tests and 98% coverage, measured locally on 26 December 2026
+- 672 passing tests and 98% coverage, measured locally on 26 December 2026
 
 ## How it works
 
@@ -65,6 +65,7 @@ flowchart LR
     E --> F[64 RGB squares<br/>64 x 64]
     F --> G[Piece classification<br/>temporal filter]
     G --> H[Legal move search<br/>FEN, history, PGN]
+    H --> I[Stockfish over UCI<br/>only when started]
 ```
 
 Boards must be fully visible and aligned with the image axes. In a synthetic evaluation of version 0.2.0 with 300 boards and 150 negative scenes, detection produced 299 true positives, 1 miss and no false positives. The mean IoU of matches was 0.998.
@@ -405,6 +406,30 @@ A picture shows only the first FEN field. Games that start from the standard pos
 
 The random games contain no pictures, and the drawn boards use pieces cut from training boards, so neither is evidence for a physical screen. All ten wrong transitions happened where positions were skipped or an identical placement occurred twice. [Report in Turkish](docs/faz_10_raporu.md).
 
+### Engine analysis (Phase 11)
+
+![Engine page with original artwork](docs/images/engine.png)
+
+A local Stockfish 19 analyses the tracked game, or a FEN or PGN entered by hand. It receives only positions validated by the chess rules, never raw network output. Analysis starts only when the user asks for it. It is meant for analysis boards, study and finished games, not for a game in progress.
+
+```powershell
+& $py -m chessvision engine --install     # official release, SHA-256 checked, kept outside the repository
+& $py -m chessvision engine --status
+& $py -m chessvision engine --analyze --fen "<FEN>" --depth 15 --multipv 3
+& $py -m chessvision live --page 6        # or start_engine.cmd, capture and analysis start switched off
+```
+
+`G` starts and stops, `P` changes the preset, `L` the number of candidate moves, `V`, `Z` and `X` walk through a line, `I` imports a FEN or PGN. Page 7 shows engine diagnostics.
+
+| Threads | Million nodes/s | Cores used | Move check with live recognition |
+|---:|---:|---:|---:|
+| 1 | 0.84 | 0.96 | 0.6 ms |
+| 2 | 1.55 | 1.91 | 0.6 ms |
+| **4 (default)** | 2.67 | 3.90 | 0.7 ms |
+| 6 | 3.54 | 5.87 | 1.1 ms |
+
+Measured on one laptop with an i5-12450H, 256 MiB hash and one-second searches. After a position change the first lines arrive in 24 ms (median). The live load test fed images from memory, not from a screen. Details are in the [Phase 11 report](docs/faz_11_raporu.md) (Turkish).
+
 ### Reproducibility
 
 - Seeds, dataset signature, settings, package versions and model fingerprints are stored with each run.
@@ -442,7 +467,8 @@ flowchart TB
 | `src/chessvision/specialist` | Single-theme dataset tools and template matching |
 | `src/chessvision/live` | Live recognition, temporal filter, window and offline replay |
 | `src/chessvision/tracking` | Legal move search, FEN, history, sessions, PGN and the tracking pages |
-| `docs` | 108 lessons and phase reports in Turkish |
+| `src/chessvision/engine` | Stockfish process, asynchronous analysis, cache, engine pages and benchmarks |
+| `docs` | 122 lessons and phase reports in Turkish |
 
 ## Tests
 
@@ -453,7 +479,7 @@ flowchart TB
 & $py -m ruff format --check .
 ```
 
-Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without CUDA, and the single physical screen test runs only with `CHESSVISION_ALLOW_CAPTURE=1`.
+Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without CUDA, real engine tests without an installed Stockfish, and the single physical screen test runs only with `CHESSVISION_ALLOW_CAPTURE=1`.
 
 ## Limitations
 
@@ -467,7 +493,9 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 - Rotated, partly hidden and photographed physical boards are not supported.
 - Live recognition supports one board theme and was not measured on a physical screen yet.
 - A piece held still in the middle of a square looks like a placed piece.
-- Tracking was not tried on a physical screen yet. Three or more missed half-moves usually need a PGN, a FEN or a restart from the visible board.
+- Tracking was tried on a physical screen in one manual demonstration, which is not an accuracy measurement. Three or more missed half-moves usually need a PGN, a FEN or a restart from the visible board.
+- Engine analysis was not tried together with a physical screen. Timed searches with several threads do not repeat exactly.
+- A FEN alone has no earlier moves, so repetitions can be missed. Only standard chess is supported.
 
 ## Roadmap
 
@@ -480,9 +508,10 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 | 8.4.1 | Single-theme specialist dataset tools | Done, dataset collected locally |
 | 8.4.2 | Specialist model training and comparison | Done, one theme only |
 | 8.4 (general) | More original piece designs and textures, several seeds | Proposed |
-| 9 | Live recognition | Implemented (0.9.0), physical screen test pending |
-| 10 | Game tracking, legal moves and FEN | Implemented (0.10.0), physical screen test pending |
-| 11–12 | Stockfish analysis and visual explanations | Planned |
+| 9 | Live recognition | Implemented (0.9.0), tried by hand |
+| 10 | Game tracking, legal moves and FEN | Implemented (0.10.0), one manual demonstration |
+| 11 | Stockfish analysis | Implemented (0.11.0), test with a physical screen pending |
+| 12 | Visual explanations | Planned |
 | 13–15 | Automation in permitted training environments, AI coach, packaging | Planned |
 
 ## Author
@@ -491,4 +520,4 @@ Developed by [kaanarda-dev](https://github.com/kaanarda-dev), computer engineeri
 
 ## License
 
-No license has been selected, so all rights are reserved. Dependencies keep their own licenses. The `chess` library is GPL-3.0-or-later, which matters for any future distribution. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+No license has been selected, so all rights are reserved. Dependencies keep their own licenses. The `chess` library is GPL-3.0-or-later, which matters for any future distribution. Stockfish is a separate GPL-3.0 program that the user installs locally. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

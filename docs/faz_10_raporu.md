@@ -4,14 +4,17 @@
 
 **Sonuç.** Canlı pencere artık onaylı tahtaları satranç kurallarıyla birbirine bağlar: hamleyi bulur, tam FEN üretir, geçmişi ve dalları tutar, PGN verir. Yapay olarak bozulmuş 200 rastgele oyunda kabul edilen 24.209 geçişin 24.199'u bilinen gerçekle aynıydı.
 
-**Ölçülmeyen.** Fiziksel ekranla takip denenmedi. Rastgele oyun ölçümü resim kullanmaz. Resimli ölçüm, eğitim tahtalarının taşlarıyla çizilmiş görüntülere aittir.
+**Sonradan eklenen gözlem.** Proje sahibi takibi gerçek bir analiz tahtasında gösterdi: ardışık 20 yarım hamle, iki tarafın roku, doğru son FEN, dallar, geri gitme, yön değişimi ve yeniden eşitleme. İlk dizide kurtarılan hamle, reddedilen tahta ve eşitleme kaybı 0, takip gecikmesi yaklaşık 1,17 ms. Tek gösterimdir, genel doğruluk garantisi değildir.
+
+**Ölçülmeyen.** Fiziksel ekranda sistematik doğruluk ölçümü yapılmadı. Rastgele oyun ölçümü resim kullanmaz. Resimli ölçüm, eğitim tahtalarının taşlarıyla çizilmiş görüntülere aittir.
 
 | Kanıt türü | Kapsam |
 |---|---|
 | Uygulandı ve otomatik sınandı | Aşağıdaki bütün işlevler |
 | Çevrimdışı ölçüldü | Doğruluk, süre, pencere yükü |
 | Proje sahibi elle gözledi (yalnızca Faz 9) | Tanıma, ardışık hamleler, hızlı gezinme, rok, sekme değişimi, kaybolma ve geri gelme. Ön gözlemdir, sayım yoktur |
-| Doğrulanmadı | Takibin fiziksel ekrandaki davranışı, panoya kopyalama ve dosya pencerelerinin elle kullanımı |
+| Proje sahibi elle gösterdi (Faz 10) | Yukarıdaki tek gösterim |
+| Doğrulanmadı | Farklı oyun, tema ve ekranlarda takip, panoya kopyalama ve dosya pencerelerinin elle kullanımı |
 
 ![Takip sayfası, proje çizimleriyle](images/tracking.png)
 
@@ -161,7 +164,7 @@ Yeni tuşlar: `W` yeni oyun, `I` FEN veya PGN alma, `U` FEN kopyalama, `E` PGN v
 
 ## Faz 11 için hazır olan
 
-Motorun ihtiyacı olan tek girdi vardır: `Snapshot.position.full_fen`. Alan eksikse `None` döner, motor çağrılmamalıdır. Önce fiziksel deneme önerilir. Faz 11 başlamadı.
+Motorun ihtiyacı olan tek girdi vardır: `Snapshot.position.full_fen`. Alan eksikse `None` döner, motor çağrılmamalıdır. Bu giriş Faz 11'de kullanıldı ([rapor](faz_11_raporu.md)). Motor FEN'in yanında hamleleri de alır.
 
 ## Yeniden üretme
 

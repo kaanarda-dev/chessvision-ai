@@ -1,8 +1,8 @@
-# ChessVision AI · 0.10.0
+# ChessVision AI · 0.11.0
 
 [English README](README.md)
 
-ChessVision AI, çevrimdışı satranç eğitimi ve izinli araştırmalar için görüntü yakalar, dijital satranç tahtasını bulur ve 64 kareye ayırır. Hedef, bütünüyle görünen ve kenarları görüntü eksenlerine paralel tahtalardır. CNN sentetik karelerle eğitildi. 15 gerçek ekran görüntüsünde en iyi model taşların %77'sini doğru bildi, uçtan uca bu oran %60'tır ve **hiçbir tahta eksiksiz okunamadı**. Tek yeşil-krem tema için özelleşmiş model canlı pencerede çalışır ve oyunu satranç kurallarıyla takip eder. İkisi de fiziksel ekranda henüz ölçülmedi.
+ChessVision AI, çevrimdışı satranç eğitimi ve izinli araştırmalar için görüntü yakalar, dijital satranç tahtasını bulur ve 64 kareye ayırır. Hedef, bütünüyle görünen ve kenarları görüntü eksenlerine paralel tahtalardır. CNN sentetik karelerle eğitildi. 15 gerçek ekran görüntüsünde en iyi model taşların %77'sini doğru bildi, uçtan uca bu oran %60'tır ve **hiçbir tahta eksiksiz okunamadı**. Tek yeşil-krem tema için özelleşmiş model canlı pencerede çalışır ve oyunu satranç kurallarıyla takip eder. Doğrulanan konum yerel Stockfish ile incelenebilir. Takip gerçek ekranda bir kez elle gösterildi, sistematik ölçülmedi.
 
 [Güncel durum](docs/PROJECT_STATUS.md) · [Mimari](docs/ARCHITECTURE.md) · [Deneyler](docs/EXPERIMENTS.md) · [Yol haritası](docs/ROADMAP.md) · [Faz 8.3 raporu](docs/faz_8_3_raporu.md)
 
@@ -45,6 +45,33 @@ python -m chessvision --grayscale
 python -m chessvision --no-hud
 python -m chessvision --config .\config.yaml --monitor 1 --fps 30 --grayscale --no-hud
 ```
+
+## Faz 11 · Motor analizi
+
+[Rapor](docs/faz_11_raporu.md) · [İlk ders](docs/109_satranc_motoru_nedir.md)
+
+![Analiz sayfası](docs/images/engine.png)
+
+Yerel Stockfish 19, takip edilen oyunu veya elle alınan FEN ya da PGN'i inceler. `start_engine.cmd` analiz sayfasını açar. Yakalama ve analiz kapalı başlar. Analiz yalnızca analiz tahtası, çalışma ve bitmiş oyunlar içindir, süren maçta kullanılmaz.
+
+| Tuş (6 ve 7. sayfada) | İş | Tuş | İş |
+|---|---|---|---|
+| G | Analizi başlat, durdur | `,` ve `.` | Oyunda geri, ileri |
+| P, `-`, `+` | Hazır ayar, derinlik | B | Takip edilen veya alınan oyun |
+| L | Aday hamle sayısı (1–5) | I | FEN veya PGN al |
+| V, Z, X | Yol seç, yolda geri, ileri | U, K, C | FEN, en iyi hamle, bütün analizi kopyala |
+| H | Kısa veya geniş görünüm | 8, 9 | Önbelleği sil, motoru yeniden başlat |
+
+```powershell
+python -m chessvision engine --install                      # resmî sürüm, özet denetimiyle
+python -m chessvision engine --status
+python -m chessvision engine --analyze --fen "<FEN>" --depth 15 --multipv 3
+python -m chessvision engine --analyze --pgn .\oyun.pgn --ply 20
+python -m chessvision engine --benchmark threads            # threads, hash, latency, live
+python -m chessvision live --page 6
+```
+
+Motor `%LOCALAPPDATA%\ChessVision\engines` klasörüne kurulur, depoya girmez. Puanlar beyazın bakışındandır.
 
 ## Faz 10 · Oyun takibi
 
@@ -435,7 +462,7 @@ $side = Read-Host 'Alttaki taraf (white veya black)'
 
 ## Faz 3 · Izgara ve kare inceleme
 
-Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.10.0 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
+Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.11.0 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
 
 ```powershell
 python -m chessvision --grid
@@ -569,7 +596,7 @@ Varsayılan dosya çalışma dizinindeki [config.yaml](config.yaml). `--config` 
 | Alan | Varsayılan | Açıklama |
 |---|---|---|
 | application.name | ChessVision AI | Pencere adının ön eki |
-| application.version | "0.10.0" | Kurulu paket sürümüyle aynı olmalı |
+| application.version | "0.11.0" | Kurulu paket sürümüyle aynı olmalı |
 | capture.monitor | 1 | Fiziksel monitör listesinde 1'den başlayan sıra |
 | capture.target_fps | 30 | 1–1000 arasında tam sayı, erişilebilir hız donanıma bağlı |
 | capture.mode | full | `full` veya `region` |
@@ -600,6 +627,17 @@ Varsayılan dosya çalışma dizinindeki [config.yaml](config.yaml). `--config` 
 | tracking.grace_ms | 800 | Açıklanamayan tahta için uyarıdan önceki bekleme |
 | tracking.queue | 64 | Bekleyebilecek onaylı konum sayısı |
 | tracking.moved_ms | 900 | MOVE_DETECTED yazısının görünme süresi |
+| engine.enabled | true | Motor sayfaları |
+| engine.path | null | Başka bir UCI motorunun yolu. `null` kurulu kopyayı bulur |
+| engine.threads, engine.hash_mb | 4, 256 | İş parçacığı ve bellek tablosu (MiB) |
+| engine.multipv | 3 | Aday hamle sayısı, 1–5 |
+| engine.preset | BALANCED | QUICK, BALANCED, DEEP, DEPTH 10 / 15 / 20 / 25 veya CUSTOM |
+| engine.show_wdl | true | Kazanma, beraberlik, kayıp oranları |
+| engine.custom | 18, 10000, null | CUSTOM için derinlik, süre (ms) ve düğüm. İlk dolan sınır bitirir |
+| engine.cap_ms | 60000 | Derinlik aramasının en uzun süresi |
+| engine.cache_size | 256 | Bellekte tutulan bitmiş analiz sayısı |
+| engine.startup_s, engine.stop_s | 15, 3 | Açılış ve durma için beklenen en uzun süre |
+| engine.max_restarts | 3 | Bir dakikadaki en çok otomatik yeniden başlatma |
 
 YAML dosyasında ondalık ayırıcı olarak nokta kullanılır. Minimum kenar ayarı 32–100000 arasında tam sayı olmalıdır. Çok küçük tahtalarda güvenilir renk ve kenar ölçümü zorlaşır.
 
@@ -619,6 +657,17 @@ Sıra soldan uzaklık, üstten uzaklık, genişlik ve yüksekliktir. Başlangı�
 
 ```text
 src/chessvision/
+  engine/
+    cli.py, benchmark.py           engine komutları ve ölçümler
+    engine_config.py               Ayarlar, sınırlar, hazır ayarlar
+    installation.py                Motoru bulma, indirme, özet denetimi
+    position.py                    Doğrulanmış konum, bitmiş oyun, FEN ve PGN
+    stockfish_engine.py            UCI süreci
+    analysis_service.py            İş parçacığı, iptal, eski sonuç reddi
+    engine_events.py, engine_health.py  Durumlar ve ölçümler
+    evaluation.py, principal_variation.py, analysis_result.py  Puan, yol, sonuç
+    analysis_cache.py              Sınırlı önbellek
+    view.py, panel.py              Analiz ve tanılama sayfaları
   specialist/
     cli.py                         specialist komutları
     settings.py                    specialist.yaml doğrulaması
@@ -754,7 +803,7 @@ with ScreenCapture(monitor=1, target_fps=30) as camera:
 
 ## Test ve kalite kontrolleri
 
-Aşağıdaki komutlar etkin sanal ortamda çalıştırılır. Normal testlerde diziler ve sahte aygıtlar kullanılır. Masaüstü testi varsayılan olarak atlanır.
+Aşağıdaki komutlar etkin sanal ortamda çalıştırılır. Normal testlerde diziler ve sahte aygıtlar kullanılır. Masaüstü testi varsayılan olarak atlanır. Gerçek motor testleri (`-m stockfish`) Stockfish kurulu değilse atlanır.
 
 ```powershell
 python -m pytest
@@ -823,7 +872,7 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 - **Düşük hız.** Daha küçük bir bölge veya önizleme seçin. Diskte PNG kodlama ve kaydetme eşzamanlıdır, kısa bir duraklamaya neden olabilir. Çok dar alanlarda panel okunmayabilir.
 - **Kayıt başarısız.** Yazma iznini, boş alanı ve `logs/chessvision.log` dosyasını kontrol edin. JSON günlükleri 1 MB sınırında döner ve üç yedek tutulur.
 - **PyTorch bulunamadı veya CUDA kapalı.** `model check-device` çıktısına bakın. `CPU-only PyTorch build` yazıyorsa kurulumu `cu132` adresiyle yenileyin.
-- GPU `chessvision model`, `train`, `specialist` ve `live` komutlarında kullanılır. Eğitilmiş ağırlıklar depoya konmaz, çalışma klasöründe durur. Bu sürüm satranç motoru veya otomatik hamle içermez. Paket sürümünün kaynağı `pyproject.toml` dosyasıdır.
+- GPU `chessvision model`, `train`, `specialist` ve `live` komutlarında kullanılır. Eğitilmiş ağırlıklar depoya konmaz, çalışma klasöründe durur. Satranç motoru ayrıca kurulur, depoya konmaz. Uygulama otomatik hamle yapmaz. Paket sürümünün kaynağı `pyproject.toml` dosyasıdır.
 
 ## Türkçe dersler
 
@@ -935,6 +984,20 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 106. [Görüntü işleme ve sembolik yapay zekâ](docs/106_goruntu_isleme_ve_sembolik_yapay_zeka.md)
 107. [Gerçek zamanlı takip tasarımı](docs/107_gercek_zamanli_takip_tasarimi.md)
 108. [Hata kurtarma ve stres testi](docs/108_hata_kurtarma_ve_stres_testi.md)
+109. [Satranç motoru nedir](docs/109_satranc_motoru_nedir.md)
+110. [UCI: motorla konuşma dili](docs/110_uci_protokolu.md)
+111. [Oyun ağacı, dallanma ve derinlik](docs/111_oyun_agaci_ve_derinlik.md)
+112. [Minimax ve negamax](docs/112_minimax_ve_negamax.md)
+113. [Alfa-beta budama](docs/113_alfa_beta_budama.md)
+114. [Yinelemeli derinleşme ve hamle sıralama](docs/114_yinelemeli_derinlesme_ve_siralama.md)
+115. [Sakinlik araması](docs/115_sakinlik_aramasi.md)
+116. [Bellek tablosu ve Zobrist özeti](docs/116_bellek_tablosu_ve_zobrist.md)
+117. [NNUE: aramanın içindeki sinir ağı](docs/117_nnue.md)
+118. [Puan, mat ve değerlendirme çubuğu](docs/118_puan_ve_mat.md)
+119. [Ana yol ve MultiPV](docs/119_ana_yol_ve_multipv.md)
+120. [Ayrı süreç, iş parçacığı ve iptal](docs/120_asenkron_surec_ve_iptal.md)
+121. [Analiz önbelleği](docs/121_analiz_onbellegi.md)
+122. [Gerçek zamanlı bütünleştirme](docs/122_gercek_zamanli_butunlestirme.md)
 
 ## Yol haritası
 
@@ -952,9 +1015,9 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 | 8.4.1 | Tek temalı özelleşmiş veri kümesi araçları — uygulandı, veri yerelde toplandı |
 | 8.4.2 | Özelleşmiş model eğitimi ve kıyaslama — tamamlandı, tek tema |
 | 8.4 (genel) | Taş çizimi ve zemin çeşitliliğini artırma (önerildi) |
-| 9 | Gerçek zamanlı taş sınıflandırması — 0.9.0 sürümünde uygulandı, fiziksel deneme bekliyor |
-| 10 | Oyun takibi, yasal hamle ve FEN üretimi — 0.10.0 sürümünde uygulandı, fiziksel deneme bekliyor |
-| 11 | Stockfish entegrasyonu |
+| 9 | Gerçek zamanlı taş sınıflandırması — 0.9.0 sürümünde uygulandı, elle denendi |
+| 10 | Oyun takibi, yasal hamle ve FEN üretimi — 0.10.0 sürümünde uygulandı, bir kez elle gösterildi |
+| 11 | Stockfish entegrasyonu — 0.11.0 sürümünde uygulandı, fiziksel ekranla birlikte deneme bekliyor |
 | 12 | Görsel hamle açıklamaları |
 | 13 | İzinli eğitim ortamlarında otomasyon |
 | 14 | Yapay zekâ destekli satranç antrenörü |

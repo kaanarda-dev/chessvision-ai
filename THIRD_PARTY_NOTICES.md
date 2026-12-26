@@ -22,6 +22,14 @@ ChessVision AI does not bundle third-party source code or binaries. The packages
 | matplotlib | 3.11.2 | Matplotlib license (PSF-based) | Training figures |
 | pillow | 13.0.0 | MIT-CMU | Installed by Matplotlib |
 
+## Separately installed program
+
+| Program | Version | License | Used for |
+|---|---|---|---|
+| **Stockfish** | 19 (`sf_19`) | **GPL-3.0** | Chess analysis as a separate process over the UCI protocol |
+
+Stockfish is written by the Stockfish developers. It is not part of this repository. `chessvision engine --install` downloads the unmodified official Windows release from <https://github.com/official-stockfish/Stockfish/releases/tag/sf_19>, checks its SHA-256 digest and stores it in the user's local application data together with its license text (`Copying.txt`) and author list. The corresponding source code is available at the same address. The executable contains an NNUE network that is not redistributed here either.
+
 ## Development tools
 
 pytest 9.2.0, pytest-cov 7.1.0 and Ruff 0.17.8 are MIT licensed.
@@ -29,6 +37,7 @@ pytest 9.2.0, pytest-cov 7.1.0 and Ruff 0.17.8 are MIT licensed.
 ## Points that need attention
 
 - **GPL-3.0-or-later.** `chessvision.dataset` imports `chess`. Distributing the application together with that library, for example as an installer or executable, can bring GPL obligations for the combined work, including source availability. This must be reviewed before any distribution and before a project license is selected.
+- **Stockfish (GPL-3.0).** The application talks to it only through standard input and output. An installer that ships the executable would have to include the license and provide the source code. This must be reviewed before packaging.
 - **OpenCV wheels** redistribute FFmpeg under the LGPL. Non-headless Linux and macOS wheels also contain Qt 5. See `cv2/LICENSE-3RD-PARTY.txt` in the installed package.
 - **CUDA builds of PyTorch** install NVIDIA libraries under NVIDIA's own license terms. They are not part of this repository.
 

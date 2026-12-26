@@ -2,6 +2,19 @@
 
 ## Yayımlanmamış
 
+## 0.11.0 — 2026-12-26
+
+### Faz 11
+
+- `chessvision.engine` eklendi: yerel Stockfish 19 ile eşzamansız analiz, 1–5 aday hamle, devam yolları, mat, WDL, sınırlı önbellek, çökmeden dönüş.
+- Canlı pencereye analiz ve motor tanılama sayfaları (6 ve 7) ve `start_engine.cmd` eklendi. Analiz yalnızca `G` ile başlar. Takip edilen oyunda ilk kez ikinci onay ister.
+- `chessvision engine` komutu: `--install`, `--status`, `--analyze`, `--benchmark`, `--inspect`. Kurulum resmî dosyayı SHA-256 ile denetler. Motor depoya girmez.
+- Motor yalnızca kurallarla doğrulanmış konumu alır. Tahta kararsızken veya eşitleme kaybolunca öneriler gizlenir.
+- `config.yaml` isteğe bağlı `engine` bölümü, `live` komutu 6 ve 7. sayfaları kazandı. Ağlar değişmedi.
+- Hız, bellek ve canlı pencere yükü ölçüldü. Fiziksel ekranla birlikte denenmedi. [Rapor](docs/faz_11_raporu.md).
+- Faz 10 takibinin elle gösterimi tek gözlem olarak kaydedildi.
+- 109–122. dersler eklendi.
+
 ## 0.10.0 — 2026-12-26
 
 ### Faz 10

@@ -48,4 +48,4 @@ Sıfır hata görmeyi beklemek yanlış olurdu. Bu 10 durumda doğru yanıt resi
 1. Rastgele oyunlarda taşlar anlamsız dolaşır, tekrar ve değişim sıklığı farklıdır. Gerçek ekranın görsel hataları da yoktur. 2. Hiç kabul etmeyen bir program da yanlış yapmaz. Açıklanamayan ve sorulan durumları da saymak gerekir.
 </details>
 
-[Önceki ders](107_gercek_zamanli_takip_tasarimi.md) · [Faz 10 raporu](faz_10_raporu.md)
+[Önceki ders](107_gercek_zamanli_takip_tasarimi.md) · [Faz 10 raporu](faz_10_raporu.md) · [Sonraki ders](109_satranc_motoru_nedir.md)

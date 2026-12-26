@@ -115,6 +115,14 @@ Ağ kullanmayan ölçüm: tohum 2026, 200 rastgele oyun, 15.775 yarım hamle, 13
 
 Fiziksel denemeden önce yazılan hipotez: elle oynanan hamleler kaçmadan bulunur, asıl sorun animasyonlu hızlı gezinmede kaçan konumlardır. PGN önceden alınırsa bu sorun kalkar. Deney: aynı oyunda PGN'li ve PGN'siz gezinme, `DESYNCHRONIZED` sayımı.
 
+**Gözlem.** Proje sahibi gerçek ekranda bir gösterim yaptı: 20 yarım hamlenin 20'si görüldü, kurtarma ve eşitleme kaybı olmadı. Tek gösterimdir. PGN'li ve PGN'siz karşılaştırma yapılmadı, hipotez açık.
+
+## Faz 11 · Motor ölçümleri
+
+Ağ eğitilmedi. i5-12450H'de Stockfish 19: 1, 2, 4, 6 iş parçacığında 0,84, 1,55, 2,67, 3,54 milyon düğüm/s. Bir saniyede derinlik her konumda artmadı. 64–512 MiB tablo arasında beş saniyelik aramada hız farkı görülmedi. Canlı pencereyle 4 iş parçacığında hamle kararı 0,64–0,71 ms, 6'da 1,07–1,16 ms. Tanıma hızında iki motorsuz koşu arasındaki fark motorun etkisinden büyüktü. Ayrıntı: [Faz 11 raporu](faz_11_raporu.md).
+
+Sınanmadan önce yazılan hipotez: gerçek ekranda da 4 iş parçacığı takipte kaçan hamle sayısını artırmaz. Deney: aynı 20 hamle, analiz kapalı ve açık, kaçan hamle sayımı.
+
 ## Karar kuralları
 
 - 8.4.2'nin on tahtası kullanıldı. Yeni bir özel model için yeni ayrılmış tahtalar gerekir.

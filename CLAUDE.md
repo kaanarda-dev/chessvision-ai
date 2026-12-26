@@ -2,7 +2,7 @@
 
 Dijital satranç tahtasını ekran görüntüsünden anlayan masaüstü uygulaması. Hedef: tahtayı bul, 64 kareyi çıkar, kendi CNN'imizle taşları tanı, FEN üret, eğitsel analiz sun. İnsanlar arası maçlarda gizli yardım hedef dışıdır.
 
-- **Sürüm:** 0.10.0 · **Faz:** 10 (oyun takibi, FEN) yazılımı tamamlandı, yalnızca çevrimdışı ölçüldü, fiziksel ekran denemesi bekliyor. Faz 11 başlamadı. 8.4.2: ayrılmış 10 gerçek tahtada altı özel ağ ve şablon eşleştirme 640 / 640 kare, 10 / 10 tahta, Model C 0 / 10 tahta. Tek tema ve boyut, 84 farklı kare, genelleme garantisi değil. Genel Model C, epoch 28, 8.3'te: sentetik bilinen stillerde hatasız, 15 gerçek tahtada taşların %77'si, uçtan uca %60'ı, **0 tam tahta**. Hepsi başlangıç konumu.
+- **Sürüm:** 0.11.0 · **Faz:** 11 (Stockfish analizi) yazılımı tamamlandı, gerçek motorla sınandı, fiziksel ekranla birlikte denenmedi. Faz 10 gerçek ekranda bir kez elle gösterildi (20 yarım hamle, tek gözlem). Faz 12 başlamadı. 8.4.2: ayrılmış 10 gerçek tahtada altı özel ağ ve şablon eşleştirme 640 / 640 kare, 10 / 10 tahta, Model C 0 / 10 tahta. Tek tema ve boyut, 84 farklı kare, genelleme garantisi değil. Genel Model C, epoch 28, 8.3'te: sentetik bilinen stillerde hatasız, 15 gerçek tahtada taşların %77'si, uçtan uca %60'ı, **0 tam tahta**. Hepsi başlangıç konumu.
 - **Güncel durum:** @docs/PROJECT_STATUS.md
 - Yol haritası: `docs/ROADMAP.md` · Deneyler: `docs/EXPERIMENTS.md` · Mimari: `docs/ARCHITECTURE.md`
 
@@ -29,6 +29,8 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -m chessvision specialist --help       # Faz 8.4, train / evaluate / results 8.4.2'dir
 & $py -m chessvision live --help             # Faz 9 ve 10, pencere yakalama kapalı açılır
 & $py -m chessvision track --help            # Faz 10, inspect / evaluate / sessions, ekransız
+& $py -m chessvision engine --help           # Faz 11, install / status / analyze / benchmark
+& $py -m pytest -m stockfish -q          # gerçek motor testleri, kurulu değilse atlanır
 & $py -m pytest -q                       # testler, GPU yoksa GPU testleri atlanır
 & $py -m ruff check . ; & $py -m ruff format --check . ; & $py -m pip check
 ```
@@ -37,7 +39,7 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 
 ## Kaynak kod
 
-`src/chessvision/`: `capture`, `processing`, `detection`, `grid`, `visualization`, `dataset`, `augmentation`, `core`, `evaluation`, `specialist`, `live`, `tracking`, `ml` (`core`, `models`, `data`, `diagnostics`, `training`, `specialist`). Ayarlar: `config.yaml`, `augmentation.yaml`, `ml.yaml`, `specialist.yaml`. Canlı ayarlar `config.yaml` içindeki `live` ve `tracking` bölümlerindedir. PyTorch yalnızca `ml` içinde içe aktarılır, diğer komutlar onsuz çalışmalıdır.
+`src/chessvision/`: `capture`, `processing`, `detection`, `grid`, `visualization`, `dataset`, `augmentation`, `core`, `evaluation`, `specialist`, `live`, `tracking`, `engine`, `ml` (`core`, `models`, `data`, `diagnostics`, `training`, `specialist`). Ayarlar: `config.yaml`, `augmentation.yaml`, `ml.yaml`, `specialist.yaml`. Canlı ayarlar `config.yaml` içindeki `live`, `tracking` ve `engine` bölümlerindedir. PyTorch yalnızca `ml` içinde içe aktarılır, diğer komutlar onsuz çalışmalıdır.
 
 ## Veri
 
@@ -62,6 +64,7 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 - 8.4.2'nin on `final` tahtası bir kez açıldı (`specialist/experiments/final_access.json`). Defteri silme, yeni model için yeni tahta gerekir. Referans ekranı 8.3'teki `boards_13` ile neredeyse aynıdır, eğitime girerse o tahta bağımsız sayılmaz.
 - Canlı tanıma: `live.recognizer.Recognizer` tek çekirdektir, pencere ve oynatma aynı kodu kullanır. Yalnızca `BoardState.confirmed` onaylı konumdur. Şüphe denetimi tahmini düzeltmez. Görüntü yalnızca `S` ile kaydedilir (`live_snapshots`). Ölçüm raporları `specialist\live_reports` içindedir.
 - Oyun takibi: girdi yalnızca `BoardState.confirmed`. `Tracker` saat ve ekran bilmez, `TrackingService` iş parçacığıdır, pencere yalnızca `Snapshot` okur. Ağaçtan düğüm silinmez. Bilinmeyen FEN alanı tahmin edilmez, `full_fen` o zaman `None`'dır. Geçerken alma karesi yalnızca yasal alma varsa yazılır. Oturumlar `sessions` klasöründedir, Git'e girmez. Ölçümler `specialist\tracking_reports` içindedir.
+- Motor: girdi yalnızca doğrulanmış `AnalysisPosition`, ağ çıktısı asla. Puanlar beyazın bakışındandır, dönüşüm tek yerdedir. Sonuç istek numarası ve konum anahtarıyla denetlenmeden gösterilmez. Analiz kendiliğinden başlamaz. Stockfish 19 `%LOCALAPPDATA%\ChessVision\engines` klasöründedir (GPL-3.0), ikili dosya ve NNUE Git'e girmez. Ölçümler `engines\reports` içindedir, başka yük varken ölçme.
 - Veri imzası veya denetim hatasını atlatma, nedenini bul.
 - Sürüm yükseltirken `dataset_builder.COMPATIBLE` listesini, `pyproject.toml` ve `config.yaml` sürümünü birlikte güncelle, sonra `pip install --no-deps -e .` çalıştır.
 
@@ -78,7 +81,8 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 ## Bilinen sınırlar
 
 - Takip, üç veya daha çok kaçan yarım hamlede eşitlemeyi kaybeder. Aynı görünen konumlar arası atlama görülemez.
-- Canlı tanıma tek yeşil-krem temaya özeldir. Fiziksel ekranla doğruluk ve hız ölçülmedi. Kare ortasında uzun tutulan taş ayırt edilemez. CPU'da CNN saniyede 10 okumaya ulaşmaz.
+- Süreli ve çok iş parçacıklı analiz aynı sonucu yinelemez. Yalnız FEN tekrar geçmişi taşımaz.
+- Canlı tanıma tek yeşil-krem temaya özeldir. Fiziksel ekranla doğruluk ve hız sistematik ölçülmedi. Kare ortasında uzun tutulan taş ayırt edilemez. CPU'da CNN saniyede 10 okumaya ulaşmaz.
 - Gerçek görüntüde en zayıf nokta taş çizimidir (C'de siyah şah 1/15). C, taş dokulu temada boş kareleri at sanar. Algılayıcı 15 görüntüden 3'ünü bulamadı. Küçük tahtalarda konum hatası kare hizasını belirgin bozar.
 - Yeni taş çizimlerinde başarı stile göre değişir (C, D4: `heritage` %98,8, `contour` %63,1). Yeni temalar tek başına hata üretmedi. Artırma karşılaştırması tek tohumludur.
 - Doğrulama tavana ulaştı (üç deneyde 975/975). Eğitimle aynı tema ve taş stillerini paylaşır, artırma profillerini ayıramaz.

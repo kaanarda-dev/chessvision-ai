@@ -28,6 +28,7 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 | ml.data | Tensör bağdaştırıcısı, önbellek, DataLoader | Evet |
 | ml.diagnostics | Denetim, kıyaslama, görsel, Model Inspector | Evet |
 | tracking | Yasal hamle arama, FEN, geçmiş, oturum, takip sayfaları | Hayır |
+| engine | Stockfish süreci, eşzamansız analiz, önbellek, analiz sayfaları | Hayır |
 | evaluation | Yeni çizimler, dondurulmuş dört alanlı veri, ölçütler, bootstrap, rapor, denetleyici | Hayır (çıkarımı `ml.generalization` yapar) |
 | evaluation.real | Güvenli arşiv açma, etiketleme, dondurma, R-A, R-B, kontrol, rapor, denetleyici | Hayır (çıkarım ve kıyaslama `ml` üzerinden) |
 | specialist | Tek temalı referans çözümlemesi, konum planı, Studio, değişmez depo, bölme, dışa aktarma, kıyaslama | Hayır (Model C yalnızca `reference --diagnose` ve `baseline` içinde) |
@@ -136,6 +137,22 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 
 **Kurallar düzeltmez.** Uyuşmazlık gösterilir, ağın çıktısı değişmez.
 
+## Faz 11 kararları
+
+**Ayrı süreç.** Motor ayrı bir programdır, UCI ile konuşulur. Çökerse pencere etkilenmez.
+
+**Doğrulanmış girdi.** `AnalysisPosition` yalnızca kurallardan geçmiş konumdan kurulur. Eksik FEN, kararsız tahta ve eşitleme kaybı motoru bekletir.
+
+**Oyun gönderilir.** Başlangıç ve bütün hamleler gönderilir, yalnız FEN tekrarı göstermez.
+
+**Tek bekleyen istek.** Yeni konum eskisinin yerini alır, istek birikmez. Sonuç, istek numarası ve konum anahtarı hâlâ geçerliyse gösterilir.
+
+**Beyazın bakışı.** Dönüşüm tek yerde, `Score` oluşturulurken yapılır. Mat ayrı türdür.
+
+**Kullanıcı başlatır.** Hiçbir ayar analizi kendiliğinden başlatmaz. Sayfadan çıkmak durdurur.
+
+**Kurulum depo dışında.** İkili dosya ve ağ `engines` klasöründedir, sürüm ve özet kodda sabittir.
+
 ## Sürüm uyumluluğu
 
 `dataset_builder.COMPATIBLE`, eski uygulama sürümüyle üretilmiş veriyi hangi sürümlerin okuyabileceğini listeler. Çizici, sınıf sözleşmesi veya üretim planı değişmediyse yeni sürüm yükseltilirken buraya çift eklenmelidir. Eklenmezse pilot reddedilir.
@@ -144,4 +161,5 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 
 - Yeni ağ: sınıfı yazın, `ml/models/registry.py` içindeki `MODELS` sözlüğüne ekleyin.
 - Yeni tanıma motoru: `live.inference_engine.Engine` arayüzünü uygulayın (`classify`, `placement`, `close`).
-- Faz 11 ve B aşaması: görüntü tanıma ile motor arasındaki tek sözleşme `Snapshot.position.full_fen` olmalıdır. `None` ise motor çağrılmamalıdır.
+- Yeni satranç motoru (B aşaması): `engine.stockfish_engine.Engine` arayüzünü uygulayın. Girdi `AnalysisPosition`'dır, tam FEN yoksa oluşturulmaz.
+- Faz 12: `AnalysisResult` okunur, konum anahtarı ekrandaki konumla karşılaştırılır.
