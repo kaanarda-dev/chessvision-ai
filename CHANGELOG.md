@@ -1,5 +1,24 @@
 # Değişiklik günlüğü
 
+## 0.8.0 — 2026-12-26
+
+### Faz 8.3
+
+- `chessvision evaluate real` komutları eklendi: arşiv açma, etiketleme, dondurma, ölçme, süre kıyaslaması, karşılaştırma, rapor ve Real World Evaluation penceresi.
+- 15 gerçek tahta ekran görüntüsü, 39 taş önizlemesi ve 37 boş zemin ölçüldü. Hiçbir tahta eksiksiz okunamadı. C taşların %76,9'unu, uçtan uca %60,4'ünü doğru bildi. [Rapor](docs/faz_8_3_raporu.md).
+- Bilinen taşları gerçek zemine yerleştiren kontrol koşulu, asıl sınırın taş çizimi olduğunu gösterdi.
+- Dış görüntüler depoya ve CI'a girmez. 76–80. dersler eklendi.
+- `generalization.predict` tahta dışındaki kare kümelerini de kabul ediyor. Mevcut davranış değişmedi.
+
+### Faz 8.2
+
+- `chessvision evaluate styles` komutları eklendi: üretme, doğrulama, ölçme, karşılaştırma, rapor ve Generalization Inspector.
+- Eğitim listelerinden ayrı duran beş özgün taş stili ve beş özgün tema eklendi.
+- 200 yeni konumdan 800 eşleşmiş tahta üretildi, ölçümden önce donduruldu.
+- Üç model dört alanda ölçüldü. Yeni temalar hata üretmedi, yeni taş çizimleri belirgin kayıp yarattı. [Rapor](docs/faz_8_2_raporu.md).
+- `render` ve `labeled` isteğe bağlı `artwork` parametresi aldı. Eğitim verisinin üretimi değişmedi.
+- 68–75. dersler eklendi.
+
 ## 0.7.0 — 2026-12-26
 
 ### Faz 7

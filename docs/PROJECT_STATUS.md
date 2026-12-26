@@ -1,14 +1,17 @@
 # Proje durumu
 
-Son güncelleme: 26 Aralık 2026 · Sürüm 0.7.0 · Faz 8.1 tamamlandı
+Son güncelleme: 26 Aralık 2026 · Sürüm 0.8.0 · Faz 8.3 tamamlandı
 
 ## Şu an
 
 - ChessVisionNetV1 üç artırma profiliyle eğitildi. Üç model de 975 **sentetik doğrulama** karesinin tamamını doğru bildi.
 - Bu tavan etkisidir, profiller sıralanamadı. Ön aday: Deney C (STANDARD), epoch 28.
 - C, ayrılmış 975 **sentetik test** karesinde de 0 hata yaptı. Bölüm bir kez açıldı, yeni model için bağımsız sayılmaz.
-- Gerçek ekran görüntüsü başarısı ölçülmedi.
+- **Faz 8.2:** Yeni temalarda üç model de hatasız. Yeni taş çizimlerinde C dolu karelerin %81,6–82,2'sini, tahtaların %20,5–22,0'ını doğru okudu. A ve B belirgin biçimde daha kötü.
+- **Faz 8.3:** 15 gerçek ekran görüntüsünde (hepsi başlangıç konumu) C, doğrulanmış kutuyla taşların %76,9'unu, uçtan uca %60,4'ünü doğru okudu. **Hiçbir tahta eksiksiz okunamadı.** 12 / 15 tahta bulundu.
+- Asıl sınır taş çizimidir: bilinen taşlar aynı gerçek zeminlerde %99–100 okunuyor. C ayrıca taş dokulu bir temada bütün boş kareleri taş sandı.
 - Çalışma: `%LOCALAPPDATA%\ChessVision\experiments\phase7_20261226_131019_5491ee`. Aday dosya `C_standard\best.pt`.
+- Değerlendirme: `%LOCALAPPDATA%\ChessVision\evaluations`, veri `styles_v1_20261226_144346_f9cfb503`. Gerçek görüntüler `evaluations\real`, referans `real_v1_6575c3f0`.
 
 ## Fazlar
 
@@ -23,17 +26,20 @@ Son güncelleme: 26 Aralık 2026 · Sürüm 0.7.0 · Faz 8.1 tamamlandı
 | 6 CNN | Tamamlandı | [Rapor](faz_6_raporu.md) |
 | 7 Eğitim | Tamamlandı | [Rapor](faz_7_raporu.md) |
 | 8.1 Bağımsız test | Tamamlandı | [Rapor](faz_8_1_raporu.md) |
-| 8.2–15 | Başlanmadı | [Yol haritası](ROADMAP.md) |
+| 8.2 Görülmemiş stil | Tamamlandı | [Rapor](faz_8_2_raporu.md) |
+| 8.3 Gerçek görüntü | Tamamlandı | [Rapor](faz_8_3_raporu.md). Tek konum, tek yön |
+| 8.4–15 | Başlanmadı | [Yol haritası](ROADMAP.md) |
 
-## Faz 8'de karar bekleyenler
+## Karar bekleyenler
 
-Faz 8 üç alt faza ayrıldı: 8.1 bağımsız test, 8.2 görülmemiş stil, 8.3 gerçek görüntü. Tanımlar [yol haritasındadır](ROADMAP.md).
-
-1. **8.2:** Yeni taş tasarımları gerekiyor. Eğitim mevcut beş stilin hepsini gördü.
-2. **8.3:** İzinli gerçek görüntülerin kaynağı belirlenecek.
+1. **8.4:** Yeni özgün taş çizimleri ve dokulu zeminlerle yeni bir veri sürümü ve en az üç tohumla eğitim. Kapsamı onay bekliyor.
+2. **Referans:** 8.3 etiketleri yapay zekâ asistanının görsel incelemesiyle onaylandı. Proje sahibi `evaluate real --annotate` ile denetleyebilir.
+3. **Lisans:** Proje lisansı seçilmedi. `chess` GPL-3.0-or-later olduğundan GPL-3.0-or-later öneriliyor.
 
 ## Bilinen sorunlar
 
+- Model yeni taş çizimlerine zayıf genelliyor. Gerçek görüntüde en zayıf sınıf siyah şah (C, 1 / 15). Sentetikte en zayıf stil `contour`, en zayıf sınıf beyaz kale (C, D4 recall %43).
+- Algılayıcı, kenarı kırpılmış 15 görüntünün 3'ünü bulamadı. Nedeni sınanmadı.
 - Doğrulama bölümü eğitimle aynı 10 temayı ve 5 taş stilini paylaşıyor. Test bölümü de aynı plandan geliyor.
 - Epoch başına karışıklık matrisi saklanmıyor. 3–12. epoch'taki geçici düşüşler geriye dönük incelenemiyor.
 - `.venv` OneDrive klasörü içinde ve birkaç GB. OneDrive çalışırsa eşitlemeye kalkabilir.

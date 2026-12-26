@@ -41,13 +41,22 @@ def recipe_for(plan: Plan, index: int, split: str) -> Recipe:
     )
 
 
-def render(board: chess.Board, recipe: Recipe) -> Rendered:
-    """Renderer uses numeric chess indices. Grid labeling uses algebraic names."""
+def render(board: chess.Board, recipe: Recipe, artwork=None) -> Rendered:
+    """Renderer uses numeric chess indices. Grid labeling uses algebraic names.
+
+    artwork supplies other STYLES, THEMES, scaled and surface. Generation of
+    training data never passes it.
+    """
+    styles, palettes, piece_image, ground = (
+        (artwork.STYLES, artwork.THEMES, artwork.scaled, artwork.surface)
+        if artwork
+        else (STYLES, THEMES, scaled, surface)
+    )
     n = recipe.resolution
     if (
         recipe.orientation not in ("white", "black")
-        or recipe.style not in STYLES
-        or recipe.theme not in THEMES
+        or recipe.style not in styles
+        or recipe.theme not in palettes
         or type(n) is not int
         or not 256 <= n <= 2048
         or n % 8
@@ -57,7 +66,7 @@ def render(board: chess.Board, recipe: Recipe) -> Rendered:
         or not 0 <= recipe.border <= 128
     ):
         raise ValueError("Invalid rendering parameters")
-    image = surface(recipe.theme, n, recipe.material_seed)
+    image = ground(recipe.theme, n, recipe.material_seed)
     unit = n // 8
     size = round(unit * recipe.scale)
     a = round((unit - size) / 2 + recipe.dx * unit)
@@ -72,7 +81,7 @@ def render(board: chess.Board, recipe: Recipe) -> Rendered:
         tile = image[row * unit : (row + 1) * unit, col * unit : (col + 1) * unit]
         if recipe.labels and (col == 0 or row == 7):
             coord = chess.square_name(square)
-            color = THEMES[recipe.theme][1 - (row + col) % 2]
+            color = palettes[recipe.theme][1 - (row + col) % 2]
             if col == 0:
                 cv2.putText(
                     tile,
@@ -98,7 +107,7 @@ def render(board: chess.Board, recipe: Recipe) -> Rendered:
         if not piece:
             coverage.append(0.0)
             continue
-        sprite = scaled(piece.symbol(), recipe.style, size)
+        sprite = piece_image(piece.symbol(), recipe.style, size)
         x, y, w, h = cv2.boundingRect(sprite[:, :, 3].copy())
         if min(a + x, b + y) <= 0 or max(a + x + w, b + y + h) >= unit:
             raise ValueError("Clipped piece silhouette")

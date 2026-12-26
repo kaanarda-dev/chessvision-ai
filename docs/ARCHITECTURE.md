@@ -27,9 +27,11 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 | ml.models | Bloklar, ağ, başlatma, isim kaydı, özet | Evet |
 | ml.data | Tensör bağdaştırıcısı, önbellek, DataLoader | Evet |
 | ml.diagnostics | Denetim, kıyaslama, görsel, Model Inspector | Evet |
+| evaluation | Yeni çizimler, dondurulmuş dört alanlı veri, ölçütler, bootstrap, rapor, denetleyici | Hayır (çıkarımı `ml.generalization` yapar) |
+| evaluation.real | Güvenli arşiv açma, etiketleme, dondurma, R-A, R-B, kontrol, rapor, denetleyici | Hayır (çıkarım ve kıyaslama `ml` üzerinden) |
 | ml.training | Eğitim, seçim, devam etme, analiz, rapor | Evet (`cli` ve `metrics` içe aktarımda PyTorch'suz) |
 
-`chessvision model` ve `chessvision train` dışındaki komutlar PyTorch'u içe aktarmaz. Bunu bir test korur.
+`chessvision model`, `chessvision train` ve `chessvision evaluate` dışındaki komutlar PyTorch'u içe aktarmaz. `evaluate styles --generate` ve `--validate` da PyTorch'suz çalışır. Bunu bir test korur.
 
 ## Faz 6 kararları
 
@@ -56,6 +58,26 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 **Sonuç yeniden ölçülür.** Eğitim bitince iki checkpoint diskten yüklenir. Kayıtlı makro F1 ve kaybı üretmezse deney tamamlanmış sayılmaz.
 
 **Karşılaştırma koşulludur.** `collect`, sıra özetleri veya öğrenme oranları farklı deneyleri reddeder.
+
+## Faz 8.2 kararları
+
+**Yeni çizimler ayrı kayıtta.** `evaluation.artwork`, eğitim üretecinin `STYLES` ve `THEMES` listelerine dokunmaz. Listeler uzasaydı aynı tohum başka bir pilot üretirdi. `render` ve `labeled`, isteğe bağlı `artwork` parametresi alır. Verilmezse davranış aynıdır.
+
+**Önce dondur, sonra ölç.** `frozen.json` bütün manifest ve görüntülerin tek imzasını taşır. Ölçüm, imza veya kontrol noktası özeti uyuşmazsa başlamaz.
+
+**Ham çıktı saklanır.** Logitler `.npz` olarak yazılır. Karşılaştırma, grafik ve denetleyici modeli yeniden çalıştırmaz.
+
+**Küme bootstrap yeterli toplamlarla.** Her konumun karışıklık sayıları bir satırdır. Bir tekrar, satırların ağırlıklı toplamıdır. Aynı ağırlıklar bütün model ve alanlarda kullanıldığı için eşleştirme korunur.
+
+## Faz 8.3 kararları
+
+**Referans üretimden bağımsız.** Sınır tahmini `BoardDetector` veya CNN kullanmaz. Tahminden önce `frozen.json` ile dondurulur.
+
+**Aynı bileşenler.** R-A ve R-B, uygulamadaki `GridExtractor` ve `square_processor` ile çalışır. 3×3 önizlemeler aynı kesim kuralını kullanan ayrı bir işlevden geçer, 8×8 algılayıcıya verilmez.
+
+**Kontrol koşulu.** Bilinen taşlar gerçek boş karelere yapıştırılır. Taş çizimi ile zemin ve ön işleme etkisi böyle ayrılır.
+
+**Dış görüntü depoya girmez.** Görüntüler, galeriler ve denetleyici çıktısı yerel klasördedir. Testler kendi arşivlerini proje çizimlerinden üretir. `docs/images` içindeki 8.3 grafikleri yalnızca sayı içerir.
 
 ## Sürüm uyumluluğu
 

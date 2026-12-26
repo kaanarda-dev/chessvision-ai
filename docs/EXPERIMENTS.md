@@ -40,17 +40,50 @@ Ham pikselde en yakın eğitim karesi 975 doğrulama karesinin 662'sini doğru b
 
 Seçilen C modeli test bölümünde bir kez ölçüldü: 975 sentetik karede 0 hata, makro F1 1,00000, kayıp 0,000169. A ve B ölçülmedi. Ayrıntı: [Faz 8.1 raporu](faz_8_1_raporu.md).
 
+## Faz 8.2 görülmemiş stil
+
+Veri `styles_v1_20261226_144346_f9cfb503`: 200 yeni konum, dört eşleşmiş alan, 800 tahta. Modeller değişmedi. Dolu kare doğruluğu ve tam tahta:
+
+| Alan | A | B | C |
+|---|---:|---:|---:|
+| D1 bilinen taş, bilinen tema | %100 / %100 | %100 / %100 | %100 / %100 |
+| D2 yeni taş, bilinen tema | %64,7 / %0,0 | %70,6 / %2,5 | %82,2 / %20,5 |
+| D3 bilinen taş, yeni tema | %100 / %100 | %100 / %100 | %100 / %100 |
+| D4 yeni taş, yeni tema | %65,8 / %1,0 | %71,7 / %4,0 | %81,6 / %22,0 |
+
+**Yorum.** Kayıp taş biçiminden geliyor, temadan değil. C − A farkı D4'te 15,8 puan (konum düzeyinde %95 aralık 13,8; 17,9. Stil düzeyinde 4,6; 27,1). Tek tohum olduğu için artırmanın üstünlüğü kesinleşmedi. Ayrıntı: [Faz 8.2 raporu](faz_8_2_raporu.md).
+
+## Faz 8.3 gerçek görüntü
+
+Referans `real_v1_6575c3f0`: 15 tam tahta (hepsi başlangıç konumu), 39 taş önizlemesi, 37 boş zemin. Modeller değişmedi. Dolu kare doğruluğu:
+
+| Koşul | A | B | C |
+|---|---:|---:|---:|
+| Kontrol: bilinen taş, gerçek zemin | %100,0 | %100,0 | %99,0 |
+| R-A: referans kutu | %45,0 | %50,4 | %76,9 |
+| R-B: uçtan uca (12 / 15 tahta bulundu) | %36,7 | %41,2 | %60,4 |
+
+**Yorum.** Tam okunan tahta yok. Asıl neden taş çizimidir. C ayrıca taş dokulu bir temada bütün boş kareleri at sandı. Ayrıntı: [Faz 8.3 raporu](faz_8_3_raporu.md).
+
 ## Hipotezler (sınanmadı)
 
 | Hipotez | Nasıl sınanır? |
 |---|---|
-| Artırma, görülmemiş taş stillerinde yarar sağlar | Stil ayıran veri sürümü, üç profil, en az üç tohum |
+| Artırma, görülmemiş taş stillerinde yarar sağlar (8.2 tek tohumla uyumlu) | Aynı 8.2 verisi, üç profil, en az üç tohum |
+| Model taş rengini kısmen kenar çizgisinden okur | Aynı silüet, değişen kenar kalınlığı |
+| Kale, taban ve gövde oranından tanınır | Aynı kale, tabanlı ve tabansız |
+| Daha çok taş çizimi, daha çok temadan yararlıdır | Aynı örnek sayısında iki eğitim sürümü ve yeni ölçüm stilleri |
 | 3–12. epoch'taki doğrulama düşüşleri BatchNorm birikmiş istatistiklerinden gelir | Ağırlıkları saklayıp istatistikleri yeniden hesaplamak |
 | Beyaz taşlardaki sık kırpılma retleri beyaz taş başarısını düşürür | Hata üretebilen daha zor bir kümede ret ve hata ilişkisi |
+| Haçlı ve iki loblu şah çizimi eklemek şah recall'unu düzeltir | Yalnızca şah çizimleri eklenmiş veri sürümü, yeni ölçüm stilleri |
+| STANDARD artırma dokulu boş karelerde hayalet taşı artırır | Aynı dokular, A ve C, en az üç tohum |
+| Tahta kenarından kırpılan görüntü tespiti bozar | Aynı sentetik tahta, 0–6 piksel kırpma |
 | Daha küçük bir ağ aynı sonucu verir | Kanal sayısı azaltılmış ağ, aynı protokol |
 
 ## Karar kuralları
 
 - Pilotun test bölümü Faz 8.1'de kullanıldı. Yeni bir model için bağımsız test sayılmaz.
 - Sınıf başına 75 örnekte bir hata recall'u 1,33 puan değiştirir. Küçük farklar için en az üç tohum gerekir.
+- 8.2 stilleri eğitime alınırsa veya karar onlara bakılarak verilirse bağımsız ölçüm sayılmaz.
+- 8.3 görüntüleri eğitime alınmaz. Sonuçları görüldü, yeni bir modeli seçmek için kullanılırsa bağımsız sayılmaz.
 - Artırma ayarı sessizce değiştirilmez.
