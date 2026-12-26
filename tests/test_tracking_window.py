@@ -436,6 +436,7 @@ def test_live_command_can_switch_tracking_off(monkeypatch, tmp_path):
     folder.mkdir()
     base = ["--replay", str(folder), "--window", "--config", str(tmp_path / "no")]
     assert live_cli.main(base) == 0 and made[-1].tracking is not None
+    assert live_cli.main([*base, "--page", "2"]) == 0 and made[-1].tracking.page == 1
     assert live_cli.main([*base, "--no-tracking"]) == 0 and made[-1].tracking is None
 
 

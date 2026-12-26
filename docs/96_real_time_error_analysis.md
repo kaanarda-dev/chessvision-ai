@@ -46,4 +46,4 @@ Yerinde duran taşlarda en düşük değer 0,835, 0,08 kare kaymış taşlarda e
 1. Her hamle en az iki kareyi değiştirir. Tek kare değiştiyse taş görüntü dışında tutuluyor olabilir. 2. Yer denetimi, çünkü bilinen dış hatlara dayanır. CNN'in başarısı da garanti değildir.
 </details>
 
-[Önceki ders](95_board_state_management.md) · [Faz 9 raporu](faz_9_raporu.md)
+[Önceki ders](95_board_state_management.md) · [Sonraki ders](97_tahta_gosterimi_ve_koordinatlar.md) · [Faz 9 raporu](faz_9_raporu.md)

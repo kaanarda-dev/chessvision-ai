@@ -109,6 +109,12 @@ Ağırlıklar değişmedi. 580 çizilmiş görüntü ve on çizilmiş dizi, eği
 
 Ölçümden önce yazılan hipotez: gerçek ekranda, 640–744 piksellik aynı temada durağan konumlar hatasız okunur. En olası sorun kararsız durumun uzun sürmesidir (oklar, imleç, animasyon). Deney: elle 20 hamle, yanlış ve kaçan onayların sayımı.
 
+## Faz 10 · Oyun takibi
+
+Ağ kullanmayan ölçüm: tohum 2026, 200 rastgele oyun, 15.775 yarım hamle, 13 hata türü. Kabul edilen 24.209 geçişin 24.199'u doğru, 899 yanlış okumadan 0'ı kabul edildi. Resimli ölçüm: çizilmiş 488 konumda 488 doğru tam FEN, eğitim taşlarıyla çizildiği için bağımsız değildir. Ayrıntı: [Faz 10 raporu](faz_10_raporu.md).
+
+Fiziksel denemeden önce yazılan hipotez: elle oynanan hamleler kaçmadan bulunur, asıl sorun animasyonlu hızlı gezinmede kaçan konumlardır. PGN önceden alınırsa bu sorun kalkar. Deney: aynı oyunda PGN'li ve PGN'siz gezinme, `DESYNCHRONIZED` sayımı.
+
 ## Karar kuralları
 
 - 8.4.2'nin on tahtası kullanıldı. Yeni bir özel model için yeni ayrılmış tahtalar gerekir.

@@ -29,7 +29,7 @@ ChessVision AI is a Windows desktop project that turns a picture of a digital ch
 
 ## Status
 
-Version 0.9.0. The project is **not production-ready**.
+Version 0.10.0. The project is **not production-ready**.
 
 | Area | State |
 |---|---|
@@ -40,7 +40,8 @@ Version 0.9.0. The project is **not production-ready**.
 | Unseen synthetic piece styles | Measured, weak generalization |
 | Real screenshots | Measured on 15 boards, not usable yet |
 | Live recognition window for one theme | Implemented, measured offline only |
-| FEN output, engine analysis | Not started |
+| Game tracking, FEN and PGN with legal chess rules | Implemented, measured offline only |
+| Engine analysis | Not started |
 
 ### Highlights
 
@@ -49,7 +50,7 @@ Version 0.9.0. The project is **not production-ready**.
 - Three experiments with identical initial weights, sample order and learning rates
 - Resumable training that reproduces an uninterrupted run exactly on the same machine
 - Frozen references, stored raw outputs and a control condition that separates causes of error
-- 531 passing tests and 98% coverage, measured locally on 26 December 2026
+- 605 passing tests and 98% coverage, measured locally on 26 December 2026
 
 ## How it works
 
@@ -62,8 +63,8 @@ flowchart LR
     C --> D[Tracking<br/>local, then full search]
     D --> E[Grid extraction<br/>8 x 8, orientation]
     E --> F[64 RGB squares<br/>64 x 64]
-    F --> G[Piece classification<br/>offline evaluation]
-    G -. planned .-> H[FEN]
+    F --> G[Piece classification<br/>temporal filter]
+    G --> H[Legal move search<br/>FEN, history, PGN]
 ```
 
 Boards must be fully visible and aligned with the image axes. In a synthetic evaluation of version 0.2.0 with 300 boards and 150 negative scenes, detection produced 299 true positives, 1 miss and no false positives. The mean IoU of matches was 0.998.
@@ -380,6 +381,30 @@ Measured with pictures from memory on an RTX 4050 laptop while every picture sho
 
 Ten drawn sequences with moves, drags, occlusion and resizing gave no false confirmation. They were drawn from training boards and also used to choose thresholds, so they are no independent proof. It works only for the specialist theme and needs the local model. [Report in Turkish](docs/faz_9_raporu.md).
 
+### Game tracking (Phase 10)
+
+![Tracking page with project artwork](docs/images/tracking.png)
+
+Every confirmed board is explained by the smallest legal story: the same position, one legal move, one step back, a known position, and only then one missed position or a new branch. If several stories fit, the program asks. If none fits, it keeps the last valid position and says so. The rules never change what the network read.
+
+```powershell
+& $py -m chessvision live                              # 2 opens the tracking page, W starts a game
+& $py -m chessvision track inspect                     # step through built-in stories, no capture
+& $py -m chessvision track inspect --pgn game.pgn      # or --session session.json
+& $py -m chessvision track evaluate stress             # random games with injected faults
+```
+
+A picture shows only the first FEN field. Games that start from the standard position or from a full FEN get all six fields. Otherwise unknown fields stay marked with `?` until you supply them. Sessions are saved as local JSON without pictures, and games export as PGN with their variations.
+
+| Offline measurement | Result |
+|---|---:|
+| Random games with faults: accepted transitions that match the truth | 24,199 of 24,209 |
+| Wrong readings that entered a game | 0 of 899 |
+| Drawn boards through detection, network and rules: correct full FEN | 488 of 488 |
+| Move check, median and p95 | 0.54 ms, 1.02 ms |
+
+The random games contain no pictures, and the drawn boards use pieces cut from training boards, so neither is evidence for a physical screen. All ten wrong transitions happened where positions were skipped or an identical placement occurred twice. [Report in Turkish](docs/faz_10_raporu.md).
+
 ### Reproducibility
 
 - Seeds, dataset signature, settings, package versions and model fingerprints are stored with each run.
@@ -416,7 +441,8 @@ flowchart TB
 | `tests` | Automated tests with synthetic fixtures |
 | `src/chessvision/specialist` | Single-theme dataset tools and template matching |
 | `src/chessvision/live` | Live recognition, temporal filter, window and offline replay |
-| `docs` | 96 lessons and phase reports in Turkish |
+| `src/chessvision/tracking` | Legal move search, FEN, history, sessions, PGN and the tracking pages |
+| `docs` | 108 lessons and phase reports in Turkish |
 
 ## Tests
 
@@ -441,6 +467,7 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 - Rotated, partly hidden and photographed physical boards are not supported.
 - Live recognition supports one board theme and was not measured on a physical screen yet.
 - A piece held still in the middle of a square looks like a placed piece.
+- Tracking was not tried on a physical screen yet. Three or more missed half-moves usually need a PGN, a FEN or a restart from the visible board.
 
 ## Roadmap
 
@@ -454,7 +481,7 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 | 8.4.2 | Specialist model training and comparison | Done, one theme only |
 | 8.4 (general) | More original piece designs and textures, several seeds | Proposed |
 | 9 | Live recognition | Implemented (0.9.0), physical screen test pending |
-| 10 | Position and FEN reconstruction | Planned |
+| 10 | Game tracking, legal moves and FEN | Implemented (0.10.0), physical screen test pending |
 | 11–12 | Stockfish analysis and visual explanations | Planned |
 | 13–15 | Automation in permitted training environments, AI coach, packaging | Planned |
 

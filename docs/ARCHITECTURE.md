@@ -27,6 +27,7 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 | ml.models | Bloklar, ağ, başlatma, isim kaydı, özet | Evet |
 | ml.data | Tensör bağdaştırıcısı, önbellek, DataLoader | Evet |
 | ml.diagnostics | Denetim, kıyaslama, görsel, Model Inspector | Evet |
+| tracking | Yasal hamle arama, FEN, geçmiş, oturum, takip sayfaları | Hayır |
 | evaluation | Yeni çizimler, dondurulmuş dört alanlı veri, ölçütler, bootstrap, rapor, denetleyici | Hayır (çıkarımı `ml.generalization` yapar) |
 | evaluation.real | Güvenli arşiv açma, etiketleme, dondurma, R-A, R-B, kontrol, rapor, denetleyici | Hayır (çıkarım ve kıyaslama `ml` üzerinden) |
 | specialist | Tek temalı referans çözümlemesi, konum planı, Studio, değişmez depo, bölme, dışa aktarma, kıyaslama | Hayır (Model C yalnızca `reference --diagnose` ve `baseline` içinde) |
@@ -119,6 +120,22 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 
 **Aygıt tek iş parçacığında.** Yakalama iş parçacığı MSS aygıtını kendisi açar ve kapatır. Pencere yalnızca yayımlanmış sonucu okur.
 
+## Faz 10 kararları
+
+**Tek girdi.** Takip yalnızca `BoardState.confirmed` okur. `Controller` her yayımlanan durumu `listener` ile verir, takip olmadan da çalışır.
+
+**İki ayrı durum.** Görsel durum ile oyun uyumu ayrı tutulur, ekrandaki durum ikisinden hesaplanır.
+
+**Üret ve karşılaştır.** Hamle, bütün yasal hamlelerin sonucu 64 kareyle karşılaştırılarak bulunur. Özel hamleler için ayrı kural yazılmadı.
+
+**Bilinmeyen saklanır.** `Position.unknown` boş değilse `full_fen` `None` döner. Tahmin tam FEN olarak sunulamaz.
+
+**Ağaç yalnızca büyür.** Geri alma ve atlama işaretçiyi taşır. Yeni oyun yeni köktür.
+
+**Konum kuyruğu.** Kareler atılabilir, onaylı konumlar atılmamalıdır. Kuyruk 64 yerlidir, taşma sayılır.
+
+**Kurallar düzeltmez.** Uyuşmazlık gösterilir, ağın çıktısı değişmez.
+
 ## Sürüm uyumluluğu
 
 `dataset_builder.COMPATIBLE`, eski uygulama sürümüyle üretilmiş veriyi hangi sürümlerin okuyabileceğini listeler. Çizici, sınıf sözleşmesi veya üretim planı değişmediyse yeni sürüm yükseltilirken buraya çift eklenmelidir. Eklenmezse pilot reddedilir.
@@ -127,5 +144,4 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 
 - Yeni ağ: sınıfı yazın, `ml/models/registry.py` içindeki `MODELS` sözlüğüne ekleyin.
 - Yeni tanıma motoru: `live.inference_engine.Engine` arayüzünü uygulayın (`classify`, `placement`, `close`).
-- Faz 10: girdi `BoardState.confirmed` ve `orientation` olmalıdır. Onaysız okuma kullanılmamalıdır.
-- Faz 11 ve B aşaması: görüntü tanıma ile motor arasındaki tek sözleşme FEN olmalıdır.
+- Faz 11 ve B aşaması: görüntü tanıma ile motor arasındaki tek sözleşme `Snapshot.position.full_fen` olmalıdır. `None` ise motor çağrılmamalıdır.

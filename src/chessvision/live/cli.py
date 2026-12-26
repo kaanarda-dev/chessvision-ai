@@ -41,6 +41,9 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument(
         "--no-tracking", action="store_true", help="Recognition only, without a game"
     )
+    p.add_argument(
+        "--page", type=int, choices=range(1, 6), default=1, help="First page, 2: game"
+    )
     p.add_argument("--window", action="store_true", help="With --replay: show it")
     return p
 
@@ -141,6 +144,7 @@ def _run(args) -> int:
     wanted, panel = tracking_settings(args.config), None
     if wanted.enabled and not args.no_tracking:
         panel = TrackingPanel(TrackingService(wanted))
+        panel.show(args.page - 1)
     controller = Controller(
         load,
         source,

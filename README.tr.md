@@ -1,8 +1,8 @@
-# ChessVision AI · 0.9.0
+# ChessVision AI · 0.10.0
 
 [English README](README.md)
 
-ChessVision AI, çevrimdışı satranç eğitimi ve izinli araştırmalar için görüntü yakalar, dijital satranç tahtasını bulur ve 64 kareye ayırır. Hedef, bütünüyle görünen ve kenarları görüntü eksenlerine paralel tahtalardır. CNN sentetik karelerle eğitildi. 15 gerçek ekran görüntüsünde en iyi model taşların %77'sini doğru bildi, uçtan uca bu oran %60'tır ve **hiçbir tahta eksiksiz okunamadı**. Model henüz canlı önizlemeye bağlı değildir.
+ChessVision AI, çevrimdışı satranç eğitimi ve izinli araştırmalar için görüntü yakalar, dijital satranç tahtasını bulur ve 64 kareye ayırır. Hedef, bütünüyle görünen ve kenarları görüntü eksenlerine paralel tahtalardır. CNN sentetik karelerle eğitildi. 15 gerçek ekran görüntüsünde en iyi model taşların %77'sini doğru bildi, uçtan uca bu oran %60'tır ve **hiçbir tahta eksiksiz okunamadı**. Tek yeşil-krem tema için özelleşmiş model canlı pencerede çalışır ve oyunu satranç kurallarıyla takip eder. İkisi de fiziksel ekranda henüz ölçülmedi.
 
 [Güncel durum](docs/PROJECT_STATUS.md) · [Mimari](docs/ARCHITECTURE.md) · [Deneyler](docs/EXPERIMENTS.md) · [Yol haritası](docs/ROADMAP.md) · [Faz 8.3 raporu](docs/faz_8_3_raporu.md)
 
@@ -46,6 +46,33 @@ python -m chessvision --no-hud
 python -m chessvision --config .\config.yaml --monitor 1 --fps 30 --grayscale --no-hud
 ```
 
+## Faz 10 · Oyun takibi
+
+[Rapor](docs/faz_10_raporu.md) · [İlk ders](docs/97_tahta_gosterimi_ve_koordinatlar.md)
+
+![Takip sayfası](docs/images/tracking.png)
+
+Takip, canlı pencerenin içindedir. `SPACE` ile yakalamayı başlatın, `STABLE` görünce `W` ile oyunu başlatın.
+
+| Tuş | İş | Tuş | İş |
+|---|---|---|---|
+| 1–5, TAB | Tanıma, takip, denetleyici, tuşlar, oturumlar | Y Y | Görülen tahtayı yeni başlangıç say |
+| W | Tahtadan yeni oyun | J, ENTER | Birden çok açıklamadan seç |
+| I | FEN veya PGN al (boş bırakılırsa dosya) | `,` ve `.` | Geçmişe bak |
+| U | FEN kopyala | A | Oturumu kaydet |
+| E | PGN dışa aktar | 0 0 | Takibi sıfırla (önce kaydeder) |
+
+```powershell
+python -m chessvision live --page 2                         # doğrudan takip sayfası
+python -m chessvision live --no-tracking                    # yalnızca tanıma
+python -m chessvision track inspect                         # hazır hikâyeler, ekransız
+python -m chessvision track inspect --pgn .\oyun.pgn --json
+python -m chessvision track sessions
+python -m chessvision track evaluate stress                 # stress, drawn, overhead
+```
+
+Oyun ortasında başlanırsa sıra, rok hakkı ve sayaçlar bilinmez, `?` görünür. Sağ panelden tıklayarak tamamlanır. Oturumlar `%LOCALAPPDATA%\ChessVision\sessions` klasöründedir ve resim içermez.
+
 ## Faz 9 · Canlı tanıma
 
 [Rapor](docs/faz_9_raporu.md) · [Ders](docs/90_real_time_inference.md)
@@ -68,7 +95,7 @@ python -m chessvision live --evaluate robustness         # robustness, transitio
 | F, N | Tam ekran, sonraki ekran | X, V | Değişen kareler, sade görünüm |
 | O | Tahtayı çevir | B, H | Çizilen tahta, tanılama |
 | D | Otomatik tespit | Z | Tahtaya yakınlaş |
-| T | İzlemeyi sıfırla | P, tıklama | Kare inceleme |
+| T | Tahtayı yeniden oku | P, tıklama | Kare inceleme |
 | M | GPU, CPU, şablon | S | Yerel kayıt |
 | Q Q, ESC ESC | Çıkış (iki kez) | | |
 
@@ -408,7 +435,7 @@ $side = Read-Host 'Alttaki taraf (white veya black)'
 
 ## Faz 3 · Izgara ve kare inceleme
 
-Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.9.0 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
+Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.10.0 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
 
 ```powershell
 python -m chessvision --grid
@@ -542,7 +569,7 @@ Varsayılan dosya çalışma dizinindeki [config.yaml](config.yaml). `--config` 
 | Alan | Varsayılan | Açıklama |
 |---|---|---|
 | application.name | ChessVision AI | Pencere adının ön eki |
-| application.version | "0.9.0" | Kurulu paket sürümüyle aynı olmalı |
+| application.version | "0.10.0" | Kurulu paket sürümüyle aynı olmalı |
 | capture.monitor | 1 | Fiziksel monitör listesinde 1'den başlayan sıra |
 | capture.target_fps | 30 | 1–1000 arasında tam sayı, erişilebilir hız donanıma bağlı |
 | capture.mode | full | `full` veya `region` |
@@ -567,6 +594,12 @@ Varsayılan dosya çalışma dizinindeki [config.yaml](config.yaml). `--config` 
 | grid.inner_margin | 0 | Her kenardan çıkarılan kaynak piksel sayısı, bir tam hücreyi silemez |
 | grid.export_standardized | true | Standart boyuttaki ikinci PNG kümesini de üretir |
 | grid.directory | data/exports | Küme dizini, göreli yollar YAML konumuna göredir |
+| tracking.enabled | true | Canlı penceredeki oyun takibi |
+| tracking.recovery | true | Kaçan tek konumu ve yeni dalı arama |
+| tracking.max_candidates, tracking.max_search_ms | 20000, 50 | Bir aramanın üst sınırları |
+| tracking.grace_ms | 800 | Açıklanamayan tahta için uyarıdan önceki bekleme |
+| tracking.queue | 64 | Bekleyebilecek onaylı konum sayısı |
+| tracking.moved_ms | 900 | MOVE_DETECTED yazısının görünme süresi |
 
 YAML dosyasında ondalık ayırıcı olarak nokta kullanılır. Minimum kenar ayarı 32–100000 arasında tam sayı olmalıdır. Çok küçük tahtalarda güvenilir renk ve kenar ölçümü zorlaşır.
 
@@ -601,6 +634,16 @@ src/chessvision/
     matching.py                    MSE, NCC ve siluet ölçüleri, ölçü seçimi
     viewer.py                      Specialist Evaluation Inspector
     studio.py, desktop.py, dialogs.py  Dataset Studio
+  tracking/
+    cli.py                         track komutları
+    board_converter.py             64 sınıf ile taş yerleşimi
+    fen_manager.py                 Altı FEN alanı, bilinmeyenler, doğrulama
+    move_detector.py, recovery.py  Yasal hamle ve sınırlı kurtarma araması
+    game_state.py, tracker.py      Oyun ağacı ve durum makinesi
+    service.py                     İş parçacığı ve sınırlı kuyruk
+    session.py, pgn_exporter.py    Yerel oturum ve PGN
+    view.py, panel.py, inspector.py  Sayfalar, tuşlar, adım adım oynatma
+    scenarios.py, stress.py, evaluation.py  Hikâyeler ve ölçümler
   live/
     cli.py, app.py, view.py        Komut, pencere, tuşlar, çizim
     controller.py                  Yakalama ve tanıma iş parçacıkları
@@ -780,7 +823,7 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 - **Düşük hız.** Daha küçük bir bölge veya önizleme seçin. Diskte PNG kodlama ve kaydetme eşzamanlıdır, kısa bir duraklamaya neden olabilir. Çok dar alanlarda panel okunmayabilir.
 - **Kayıt başarısız.** Yazma iznini, boş alanı ve `logs/chessvision.log` dosyasını kontrol edin. JSON günlükleri 1 MB sınırında döner ve üç yedek tutulur.
 - **PyTorch bulunamadı veya CUDA kapalı.** `model check-device` çıktısına bakın. `CPU-only PyTorch build` yazıyorsa kurulumu `cu132` adresiyle yenileyin.
-- GPU yalnızca `chessvision model` ve `chessvision train` komutlarında kullanılır. Eğitilmiş ağırlıklar depoya konmaz, çalışma klasöründe durur. Bu sürüm satranç motoru veya otomatik hamle içermez. Paket sürümünün kaynağı `pyproject.toml` dosyasıdır.
+- GPU `chessvision model`, `train`, `specialist` ve `live` komutlarında kullanılır. Eğitilmiş ağırlıklar depoya konmaz, çalışma klasöründe durur. Bu sürüm satranç motoru veya otomatik hamle içermez. Paket sürümünün kaynağı `pyproject.toml` dosyasıdır.
 
 ## Türkçe dersler
 
@@ -880,6 +923,18 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 94. [Gecikme ve FPS](docs/94_latency_ve_fps.md)
 95. [Tahta durumunu yönetmek](docs/95_board_state_management.md)
 96. [Canlı tanımada hata analizi](docs/96_real_time_error_analysis.md)
+97. [Tahta gösterimi ve koordinatlar](docs/97_tahta_gosterimi_ve_koordinatlar.md)
+98. [FEN](docs/98_fen.md)
+99. [UCI, SAN ve PGN](docs/99_uci_san_pgn.md)
+100. [Yasal hamle üretimi](docs/100_yasal_hamle_uretimi.md)
+101. [Hamle tanıma](docs/101_hamle_tanima.md)
+102. [Durum makineleri ve zaman](docs/102_durum_makineleri_ve_zaman.md)
+103. [Belirsizlik ve eşitleme](docs/103_belirsizlik_ve_esitleme.md)
+104. [Arama ağacı ve karmaşıklık](docs/104_arama_agaci_karmasikligi.md)
+105. [Geçmiş ağacı ve geri alma](docs/105_gecmis_agaci_ve_geri_alma.md)
+106. [Görüntü işleme ve sembolik yapay zekâ](docs/106_goruntu_isleme_ve_sembolik_yapay_zeka.md)
+107. [Gerçek zamanlı takip tasarımı](docs/107_gercek_zamanli_takip_tasarimi.md)
+108. [Hata kurtarma ve stres testi](docs/108_hata_kurtarma_ve_stres_testi.md)
 
 ## Yol haritası
 
@@ -898,7 +953,7 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 | 8.4.2 | Özelleşmiş model eğitimi ve kıyaslama — tamamlandı, tek tema |
 | 8.4 (genel) | Taş çizimi ve zemin çeşitliliğini artırma (önerildi) |
 | 9 | Gerçek zamanlı taş sınıflandırması — 0.9.0 sürümünde uygulandı, fiziksel deneme bekliyor |
-| 10 | Konumun yeniden oluşturulması ve FEN üretimi |
+| 10 | Oyun takibi, yasal hamle ve FEN üretimi — 0.10.0 sürümünde uygulandı, fiziksel deneme bekliyor |
 | 11 | Stockfish entegrasyonu |
 | 12 | Görsel hamle açıklamaları |
 | 13 | İzinli eğitim ortamlarında otomasyon |

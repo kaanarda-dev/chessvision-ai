@@ -2,6 +2,18 @@
 
 ## Yayımlanmamış
 
+## 0.10.0 — 2026-12-26
+
+### Faz 10
+
+- `chessvision.tracking` eklendi: onaylı tahtalardan yasal hamle bulma, altı alanlı FEN, bilinmeyen alanların açık tutulması, dallı geçmiş, sınırlı kurtarma araması.
+- Canlı pencereye takip, denetleyici, tuşlar ve oturumlar sayfaları eklendi. Eski tuşların görevi değişmedi.
+- Yerel oturum kaydı, PGN alma ve verme, FEN alma ve kopyalama eklendi. Resim kaydedilmez.
+- `chessvision track` komutu: `inspect`, `evaluate`, `sessions`. `live --no-tracking` takibi kapatır.
+- 200 rastgele oyunda 24.209 geçişin 24.199'u doğru, 899 yanlış okumanın hiçbiri oyuna girmedi. Fiziksel ekranda ölçülmedi. [Rapor](docs/faz_10_raporu.md).
+- `config.yaml` isteğe bağlı `tracking` bölümü kazandı. Ağlar değişmedi.
+- 97–108. dersler eklendi.
+
 ## 0.9.0 — 2026-12-26
 
 ### Faz 9
