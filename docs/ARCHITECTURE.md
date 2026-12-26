@@ -6,7 +6,7 @@ Dosya düzeyindeki tam liste [README](../README.tr.md#mimari) içindedir. Bu bel
 
 ```text
 Ekran ──► capture ──► detection ──► grid ──► 64 RGB kare ─────────────┐
-          BGR uint8   kutu          64×64                             │ Faz 9
+          BGR uint8   kutu          64×64                             │ live
                                                                       ▼
 dataset (yasal konum, çizim, etiket) ──► augmentation.loader ──► ml.models
 PNG, manifest, SHA-256                   doğrula, artır,         [B,3,64,64]
@@ -30,6 +30,7 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 | evaluation | Yeni çizimler, dondurulmuş dört alanlı veri, ölçütler, bootstrap, rapor, denetleyici | Hayır (çıkarımı `ml.generalization` yapar) |
 | evaluation.real | Güvenli arşiv açma, etiketleme, dondurma, R-A, R-B, kontrol, rapor, denetleyici | Hayır (çıkarım ve kıyaslama `ml` üzerinden) |
 | specialist | Tek temalı referans çözümlemesi, konum planı, Studio, değişmez depo, bölme, dışa aktarma, kıyaslama | Hayır (Model C yalnızca `reference --diagnose` ve `baseline` içinde) |
+| live | Canlı tanıma: motorlar, kararlılık, iş parçacıkları, pencere, çevrimdışı oynatma ve ölçüm | Hayır (CNN motoru yüklenirken içe aktarılır) |
 | ml.training | Eğitim, seçim, devam etme, analiz, rapor | Evet (`cli` ve `metrics` içe aktarımda PyTorch'suz) |
 
 `chessvision model`, `chessvision train` ve `chessvision evaluate` dışındaki komutlar PyTorch'u içe aktarmaz. `evaluate styles --generate` ve `--validate` da PyTorch'suz çalışır. Bunu bir test korur.
@@ -104,6 +105,20 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 
 **Çalışan süreç yok.** 93 kare bellekte tutulur, Windows'ta worker açılış maliyeti oluşmaz.
 
+## Faz 9 kararları
+
+**Tek çekirdek.** `live.Recognizer.process` bir kare ve zaman alır, `BoardState` döndürür. Canlı pencere, oynatma ve testler aynı işlevi çağırır.
+
+**Kuyruk yok.** `LatestFrame` tek kare tutar. Geciken tanıma kare atlar, gecikme biriktirmez.
+
+**Epoch sayacı.** Bölge, yön, motor, duraklatma ve sıfırlama sayacı artırır. Eski sayaçlı sonuç yayımlanmaz.
+
+**Onay hesaplanır.** `BoardState.confirmed`, yalnızca durum STABLE iken dolu olan bir özelliktir. Eski konum ayrı alandadır ve süresi dolar.
+
+**Şüphe, düzeltme değildir.** Skor, kenar ve yer denetimleri tahmini değiştirmez, yalnızca onayı engeller. Yer denetimi temaya özeldir ve eğitim karelerinden kurulur.
+
+**Aygıt tek iş parçacığında.** Yakalama iş parçacığı MSS aygıtını kendisi açar ve kapatır. Pencere yalnızca yayımlanmış sonucu okur.
+
 ## Sürüm uyumluluğu
 
 `dataset_builder.COMPATIBLE`, eski uygulama sürümüyle üretilmiş veriyi hangi sürümlerin okuyabileceğini listeler. Çizici, sınıf sözleşmesi veya üretim planı değişmediyse yeni sürüm yükseltilirken buraya çift eklenmelidir. Eklenmezse pilot reddedilir.
@@ -111,5 +126,6 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 ## Genişleme noktaları
 
 - Yeni ağ: sınıfı yazın, `ml/models/registry.py` içindeki `MODELS` sözlüğüne ekleyin.
-- Faz 9: `grid` çıktısını veri sürümünün ortalama ve standart sapmasıyla standartlaştırıp `predict_probabilities` işlevine verin. İstatistikler checkpoint içindedir.
+- Yeni tanıma motoru: `live.inference_engine.Engine` arayüzünü uygulayın (`classify`, `placement`, `close`).
+- Faz 10: girdi `BoardState.confirmed` ve `orientation` olmalıdır. Onaysız okuma kullanılmamalıdır.
 - Faz 11 ve B aşaması: görüntü tanıma ile motor arasındaki tek sözleşme FEN olmalıdır.

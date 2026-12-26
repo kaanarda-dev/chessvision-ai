@@ -29,7 +29,7 @@ ChessVision AI is a Windows desktop project that turns a picture of a digital ch
 
 ## Status
 
-Version 0.8.0. The project is **not production-ready**.
+Version 0.9.0. The project is **not production-ready**.
 
 | Area | State |
 |---|---|
@@ -39,7 +39,8 @@ Version 0.8.0. The project is **not production-ready**.
 | Reserved synthetic test split | Measured once with the selected model |
 | Unseen synthetic piece styles | Measured, weak generalization |
 | Real screenshots | Measured on 15 boards, not usable yet |
-| Piece recognition in the live preview, FEN output, engine analysis | Not started |
+| Live recognition window for one theme | Implemented, measured offline only |
+| FEN output, engine analysis | Not started |
 
 ### Highlights
 
@@ -48,7 +49,7 @@ Version 0.8.0. The project is **not production-ready**.
 - Three experiments with identical initial weights, sample order and learning rates
 - Resumable training that reproduces an uninterrupted run exactly on the same machine
 - Frozen references, stored raw outputs and a control condition that separates causes of error
-- 493 passing tests and 98% coverage, measured locally on 26 December 2026
+- 531 passing tests and 98% coverage, measured locally on 26 December 2026
 
 ## How it works
 
@@ -358,6 +359,27 @@ This holds for one theme, one piece design and one board size. Ten boards do not
 
 Settings are in [specialist.yaml](specialist.yaml). Details in Turkish: [dataset](docs/faz_8_4_1_raporu.md), [model](docs/faz_8_4_2_raporu.md).
 
+### Live recognition (Phase 9)
+
+```powershell
+& $py -m chessvision live                        # opens ready, capture starts with SPACE
+& $py -m chessvision live --backend template     # CPU template matching
+& $py -m chessvision live --replay FOLDER        # images or a video, prints JSON
+& $py -m chessvision live --evaluate transitions # drawn sequences, no screen capture
+```
+
+The window shows the captured board, the recognized position in the project's own artwork, and diagnostics. A position counts as confirmed only after the same reading held for 3 frames and 150 ms without motion or doubt. Predictions are never repaired with chess rules, and no moves are suggested.
+
+Measured with pictures from memory on an RTX 4050 laptop while every picture showed another position. **Physical screen capture is not included.**
+
+| Backend | Recognitions per second | Median latency |
+|---|---:|---:|
+| Specialist CNN, GPU | 23.2 | 50 ms |
+| Template matching, CPU | 18.4 | 71 ms |
+| Specialist CNN, CPU | 6.7 | 182 ms |
+
+Ten drawn sequences with moves, drags, occlusion and resizing gave no false confirmation. They were drawn from training boards and also used to choose thresholds, so they are no independent proof. It works only for the specialist theme and needs the local model. [Report in Turkish](docs/faz_9_raporu.md).
+
 ### Reproducibility
 
 - Seeds, dataset signature, settings, package versions and model fingerprints are stored with each run.
@@ -392,7 +414,9 @@ flowchart TB
 | `src/chessvision/ml` | Model, data adapters, diagnostics and training |
 | `src/chessvision/evaluation` | Unseen artwork, frozen boards, metrics, inspectors and the real-image evaluation |
 | `tests` | Automated tests with synthetic fixtures |
-| `docs` | 80 lessons and phase reports in Turkish |
+| `src/chessvision/specialist` | Single-theme dataset tools and template matching |
+| `src/chessvision/live` | Live recognition, temporal filter, window and offline replay |
+| `docs` | 96 lessons and phase reports in Turkish |
 
 ## Tests
 
@@ -415,7 +439,8 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 - Only one training seed was used.
 - Small localization errors visibly shift the extracted squares, especially on small boards.
 - Rotated, partly hidden and photographed physical boards are not supported.
-- The trained model is not connected to the live preview yet.
+- Live recognition supports one board theme and was not measured on a physical screen yet.
+- A piece held still in the middle of a square looks like a placed piece.
 
 ## Roadmap
 
@@ -428,7 +453,8 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 | 8.4.1 | Single-theme specialist dataset tools | Done, dataset collected locally |
 | 8.4.2 | Specialist model training and comparison | Done, one theme only |
 | 8.4 (general) | More original piece designs and textures, several seeds | Proposed |
-| 9–10 | Real-time classification and FEN reconstruction | Planned |
+| 9 | Live recognition | Implemented (0.9.0), physical screen test pending |
+| 10 | Position and FEN reconstruction | Planned |
 | 11–12 | Stockfish analysis and visual explanations | Planned |
 | 13–15 | Automation in permitted training environments, AI coach, packaging | Planned |
 

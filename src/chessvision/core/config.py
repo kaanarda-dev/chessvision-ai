@@ -57,6 +57,7 @@ def load_config(
     if isinstance(raw, dict):
         detection = DetectionConfig.from_mapping(raw.pop("detection", {}))
         grid = GridConfig.from_mapping(raw.pop("grid", {}))
+        raw.pop("live", None)  # Checked by chessvision.live.models.
     if not isinstance(raw, dict) or set(raw) != set(schema):
         raise ValueError(f"Expected configuration sections: {', '.join(schema)}")
     for section, keys in schema.items():

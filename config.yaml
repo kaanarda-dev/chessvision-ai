@@ -1,6 +1,6 @@
 application:
   name: ChessVision AI
-  version: "0.8.0"
+  version: "0.9.0"
 
 capture:
   monitor: 1
@@ -50,3 +50,22 @@ grid:
   inner_margin: 0
   export_standardized: true
   directory: data/exports
+
+# Used only by "python -m chessvision live". Starting values, see docs/91.
+live:
+  backend: specialist  # specialist or template
+  device: auto  # auto, cuda or cpu
+  monitor: null  # null selects the primary monitor
+  fps: 30
+  stable_frames: 3
+  stable_ms: 150
+  stale_ms: 1500
+  search_ms: 100
+  validation_ms: 120
+  min_confidence: 0.90
+  min_separation: 0.50
+  pixel_change: 12.0
+  share_change: 0.01
+  redetect_share: 0.5
+  edge_share: 0.10
+  min_overlap: 0.78  # 0 disables the check for pieces off their place

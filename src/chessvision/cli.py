@@ -30,7 +30,7 @@ def parser() -> argparse.ArgumentParser:
         prog="chessvision",
         description="Open a local preview in ready mode. Press SPACE to capture.",
         epilog="Offline: python -m chessvision "
-        "{dataset,augment,model,train,evaluate,specialist} --help",
+        "{dataset,augment,model,train,evaluate,specialist,live} --help",
     )
     modes = p.add_mutually_exclusive_group()
     p.add_argument(
@@ -148,6 +148,10 @@ def main(argv: list[str] | None = None) -> int:
         from .specialist.cli import main as specialist_main
 
         return specialist_main(argv[1:])
+    if argv[:1] == ["live"]:
+        from .live.cli import main as live_main
+
+        return live_main(argv[1:])
     if argv[:1] == ["dataset"]:
         from .dataset.cli import main as dataset_main
 

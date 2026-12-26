@@ -18,7 +18,7 @@ Durum yalnızca yapılmış ve doğrulanmış işe göre güncellenir. Ayrıntı
 | 8.4.1 | Tek temalı özelleşmiş veri: Studio, konum planı, depo, eğitim hazırlığı | Tamamlandı, 16 gerçek ve 25 çizilmiş tahta ([rapor](faz_8_4_1_raporu.md)) |
 | 8.4.2 | Tek tema için sıfırdan eğitim ve ince ayar, şablon eşleştirme ve Model C ile kıyas | Tamamlandı, ayrılmış 10 tahtada 10 / 10, Model C 0 / 10 ([rapor](faz_8_4_2_raporu.md)) |
 | 8.4 (genel) | Genel modelin genellemesi: yeni özgün taş çizimleri, dokulu zeminler, en az üç tohum | Önerildi, başlanmadı |
-| 9 | Gerçek zamanlı taş sınıflandırma | Planlandı |
+| 9 | Gerçek zamanlı taş sınıflandırma | Yazılım tamamlandı (0.9.0), çevrimdışı ölçüldü. Fiziksel ekran denemesi bekliyor ([rapor](faz_9_raporu.md)) |
 | 10 | Tahta konumu ve FEN üretimi | Planlandı |
 | 11 | Stockfish entegrasyonu | Planlandı |
 | 12 | Görsel hamle açıklamaları | Planlandı |

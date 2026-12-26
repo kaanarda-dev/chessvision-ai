@@ -1,4 +1,4 @@
-# ChessVision AI · 0.8.0
+# ChessVision AI · 0.9.0
 
 [English README](README.md)
 
@@ -45,6 +45,34 @@ python -m chessvision --grayscale
 python -m chessvision --no-hud
 python -m chessvision --config .\config.yaml --monitor 1 --fps 30 --grayscale --no-hud
 ```
+
+## Faz 9 · Canlı tanıma
+
+[Rapor](docs/faz_9_raporu.md) · [Ders](docs/90_real_time_inference.md)
+
+`start_live.cmd` dosyasına çift tıklayın veya:
+
+```powershell
+python -m chessvision live                               # hazır açılır, ekran okunmaz
+python -m chessvision live --backend template            # CPU'da şablon eşleştirme
+python -m chessvision live --device cpu --orientation black
+python -m chessvision live --replay .\kayit_klasoru       # ekransız, JSON yazar
+python -m chessvision live --replay .\video.mp4 --window  # kaydı pencerede oynatır
+python -m chessvision live --evaluate robustness         # robustness, transitions, benchmark
+```
+
+| Tuş | İş | Tuş | İş |
+|---|---|---|---|
+| SPACE | Başlat, duraklat | G, K | Izgara, koordinatlar |
+| R | Bölge seç | L, C | Taş adları, skorlar |
+| F, N | Tam ekran, sonraki ekran | X, V | Değişen kareler, sade görünüm |
+| O | Tahtayı çevir | B, H | Çizilen tahta, tanılama |
+| D | Otomatik tespit | Z | Tahtaya yakınlaş |
+| T | İzlemeyi sıfırla | P, tıklama | Kare inceleme |
+| M | GPU, CPU, şablon | S | Yerel kayıt |
+| Q Q, ESC ESC | Çıkış (iki kez) | | |
+
+Yalnızca özelleşmiş yeşil-krem temada ve yerel modelle çalışır. Yalnızca `STABLE` onaylı konumdur. Analiz tahtası ve bitmiş oyunlar içindir. Fiziksel ekranla doğruluk henüz ölçülmedi.
 
 ## Faz 8.4.1 · Özelleşmiş veri kümesi
 
@@ -380,7 +408,7 @@ $side = Read-Host 'Alttaki taraf (white veya black)'
 
 ## Faz 3 · Izgara ve kare inceleme
 
-Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.8.0 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
+Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.9.0 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
 
 ```powershell
 python -m chessvision --grid
@@ -514,7 +542,7 @@ Varsayılan dosya çalışma dizinindeki [config.yaml](config.yaml). `--config` 
 | Alan | Varsayılan | Açıklama |
 |---|---|---|
 | application.name | ChessVision AI | Pencere adının ön eki |
-| application.version | "0.8.0" | Kurulu paket sürümüyle aynı olmalı |
+| application.version | "0.9.0" | Kurulu paket sürümüyle aynı olmalı |
 | capture.monitor | 1 | Fiziksel monitör listesinde 1'den başlayan sıra |
 | capture.target_fps | 30 | 1–1000 arasında tam sayı, erişilebilir hız donanıma bağlı |
 | capture.mode | full | `full` veya `region` |
@@ -573,6 +601,16 @@ src/chessvision/
     matching.py                    MSE, NCC ve siluet ölçüleri, ölçü seçimi
     viewer.py                      Specialist Evaluation Inspector
     studio.py, desktop.py, dialogs.py  Dataset Studio
+  live/
+    cli.py, app.py, view.py        Komut, pencere, tuşlar, çizim
+    controller.py                  Yakalama ve tanıma iş parçacıkları
+    recognizer.py                  Bir kareden bir BoardState üretir
+    inference_engine.py            Özel CNN ve şablon motorları
+    temporal_filter.py, board_state.py, stability.py  Kararlılık ve geçmiş
+    confidence.py, placement.py    Şüphe denetimleri
+    frame_manager.py, performance.py  Tek karelik kutu ve sayaçlar
+    scenes.py, transitions.py, replay.py  Çizilmiş diziler ve oynatma
+    robustness.py, evaluation.py   Çevrimdışı ölçümler
   ml/
     cli.py                         model komutları
     specialist/                    Protokol, eğitim, seçim, son ölçüm, hız, rapor
@@ -826,6 +864,22 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 78. [Referans etiketleme](docs/78_ground_truth_annotation.md)
 79. [Uçtan uca doğruluk](docs/79_end_to_end_accuracy.md)
 80. [Modelin hata çözümlemesi](docs/80_model_failure_analysis.md)
+81. [Genel model ve özelleşmiş model](docs/81_ozellesmis_model.md)
+82. [Alfa matlama ile taşı zeminden ayırma](docs/82_alfa_matlama.md)
+83. [İnsan onaylı veri toplama](docs/83_insan_onayli_veri_toplama.md)
+84. [Konum düzeyinde bölme ve yinelenen kareler](docs/84_konum_duzeyinde_bolme.md)
+85. [Transfer öğrenme, ince ayar ve sıfırdan eğitim](docs/85_transfer_ogrenme_ve_ince_ayar.md)
+86. [Şablon eşleştirme](docs/86_sablon_eslestirme.md)
+87. [Özel ve genel model, küçük verinin sınırları](docs/87_ozel_ve_genel_model.md)
+88. [Tohum duyarlılığı](docs/88_tohum_duyarliligi.md)
+89. [Bağımsız test ve seçim yanlılığı](docs/89_bagimsiz_test_ve_secim_yanliligi.md)
+90. [Gerçek zamanlı çıkarım](docs/90_real_time_inference.md)
+91. [Zamansal kararlılık](docs/91_temporal_smoothing.md)
+92. [Kare işleme ve kuyruklar](docs/92_frame_processing.md)
+93. [GPU ile çıkarım](docs/93_gpu_inference.md)
+94. [Gecikme ve FPS](docs/94_latency_ve_fps.md)
+95. [Tahta durumunu yönetmek](docs/95_board_state_management.md)
+96. [Canlı tanımada hata analizi](docs/96_real_time_error_analysis.md)
 
 ## Yol haritası
 
@@ -843,7 +897,7 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 | 8.4.1 | Tek temalı özelleşmiş veri kümesi araçları — uygulandı, veri yerelde toplandı |
 | 8.4.2 | Özelleşmiş model eğitimi ve kıyaslama — tamamlandı, tek tema |
 | 8.4 (genel) | Taş çizimi ve zemin çeşitliliğini artırma (önerildi) |
-| 9 | Gerçek zamanlı taş sınıflandırması |
+| 9 | Gerçek zamanlı taş sınıflandırması — 0.9.0 sürümünde uygulandı, fiziksel deneme bekliyor |
 | 10 | Konumun yeniden oluşturulması ve FEN üretimi |
 | 11 | Stockfish entegrasyonu |
 | 12 | Görsel hamle açıklamaları |

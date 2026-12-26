@@ -1,6 +1,6 @@
 # Proje durumu
 
-Son güncelleme: 26 Aralık 2026 · Sürüm 0.8.0 · Faz 8.4.2 tamamlandı
+Son güncelleme: 26 Aralık 2026 · Sürüm 0.9.0 · Faz 9 yazılımı tamamlandı, fiziksel deneme bekliyor
 
 ## Şu an
 
@@ -12,6 +12,7 @@ Son güncelleme: 26 Aralık 2026 · Sürüm 0.8.0 · Faz 8.4.2 tamamlandı
 - Asıl sınır taş çizimidir: bilinen taşlar aynı gerçek zeminlerde %99–100 okunuyor. C ayrıca taş dokulu bir temada bütün boş kareleri taş sandı.
 - **Faz 8.4.1:** Tek yeşil-krem tema için veri toplama aracı, 31 + 10 konumluk plan ve depo hazır. Veri hazır: `specialist_v1_7341191cc44c`, 16 gerçek (5 eğitim, 1 doğrulama, 10 son ölçüm) ve 25 çizilmiş tahta.
 - **Faz 8.4.2:** Altı özel ağ (sıfırdan ve ince ayar, üçer tohum) ve şablon eşleştirme, ayrılmış 10 gerçek tahtada bir kez ölçüldü. Hepsi 640 / 640 kare, 10 / 10 tahta. Model C 607 / 640 kare, 0 / 10 tahta, 20 şahın 20'si yanlış. Tek tema ve 640 pikselde geçerlidir, farklı kare sayısı 84'tür. Genelleme garantisi değildir.
+- **Faz 9:** `chessvision live` özel modeli canlı pencereye bağlar. Çizilmiş 580 görüntü ve 10 dizide CNN ile yanlış onay görülmedi. Bellekten beslenen pencerede GPU ile saniyede 23 tanıma, ortanca 50 ms. **Fiziksel ekranla ölçüm yok.**
 - Birincil özel aday: `fine_tune_seed123`. Seçim doğrulama kaybıyla yapıldı, doğruluk farkı yok. Deney: `%LOCALAPPDATA%\ChessVision\specialist\experiments\phase842_20261226_184525_8ef216`.
 - Özelleşmiş veri: `%LOCALAPPDATA%\ChessVision\specialist`. Referans `external_data\specialist\reference.png`.
 - Çalışma: `%LOCALAPPDATA%\ChessVision\experiments\phase7_20261226_131019_5491ee`. Aday dosya `C_standard\best.pt`.
@@ -34,17 +35,19 @@ Son güncelleme: 26 Aralık 2026 · Sürüm 0.8.0 · Faz 8.4.2 tamamlandı
 | 8.3 Gerçek görüntü | Tamamlandı | [Rapor](faz_8_3_raporu.md). Tek konum, tek yön |
 | 8.4.1 Özelleşmiş veri | Tamamlandı | [Rapor](faz_8_4_1_raporu.md). Doğrulama tek tahta |
 | 8.4.2 Özel model | Tamamlandı | [Rapor](faz_8_4_2_raporu.md). Doğrulama ve son ölçüm tavanda |
-| 9–15 | Başlanmadı | [Yol haritası](ROADMAP.md) |
+| 9 Canlı tanıma | Yazılım tamamlandı | [Rapor](faz_9_raporu.md). Fiziksel ekran denemesi yok |
+| 10–15 | Başlanmadı | [Yol haritası](ROADMAP.md) |
 
 ## Karar bekleyenler
 
-1. **Faz 9:** Özel model tek temada hazır. Önce farklı pencere boyutları, sürüklenen taş, ok ve şah uyarısı içeren yeni görüntülerle ölçülmesi önerilir. Başlamadı, onay bekliyor.
+1. **Canlı deneme:** Proje sahibi pencereyi gerçek ekranda denemeli, yanlış ve kaçan onayları saymalı. Adımlar raporda. Ardından Faz 10 onay bekler.
 2. **Genel 8.4:** Yeni özgün taş çizimleri ve dokulu zeminlerle yeni bir veri sürümü ve en az üç tohumla eğitim. Kapsamı onay bekliyor.
 3. **Referans:** 8.3 etiketleri yapay zekâ asistanının görsel incelemesiyle onaylandı. Proje sahibi `evaluate real --annotate` ile denetleyebilir.
 4. **Lisans:** Proje lisansı seçilmedi. `chess` GPL-3.0-or-later olduğundan GPL-3.0-or-later öneriliyor.
 
 ## Bilinen sorunlar
 
+- Kare ortasında 150 ms'den uzun tutulan taş canlı tanımada yanlış onay üretebilir. Tahtaya çizilen oklar kararsız durumu uzatabilir.
 - Özel modeller yalnızca yeşil-krem temada ölçüldü. Ayrılmış 10 tahta artık görüldü, yeni model için bağımsız sayılmaz.
 - Sabit temada kareler konumlar arasında piksel piksel ortaktır (referansta 64 karenin 32'si farklı). Aynı boyutta ölçüm genellemeyi göstermez.
 - Model yeni taş çizimlerine zayıf genelliyor. Gerçek görüntüde en zayıf sınıf siyah şah (C, 1 / 15). Sentetikte en zayıf stil `contour`, en zayıf sınıf beyaz kale (C, D4 recall %43).

@@ -2,6 +2,17 @@
 
 ## Yayımlanmamış
 
+## 0.9.0 — 2026-12-26
+
+### Faz 9
+
+- `chessvision live` ve `start_live.cmd` eklendi: canlı giriş, yeniden çizilen tahta ve tanılama. Yakalama yalnızca `SPACE` ile başlar.
+- Dondurulmuş özel model ve şablon eşleştirme tek arayüzle bağlandı. GPU yoksa CPU'ya geçilir ve söylenir.
+- Zamansal kararlılık, değişen kare denetimi, havadaki taş denetimi, eskimiş sonuç reddi ve düzeltme yapmayan notlar eklendi.
+- `live --replay` ve `live --evaluate` ile ekransız oynatma ve ölçüm eklendi. Fiziksel ekran ölçümü yapılmadı. [Rapor](docs/faz_9_raporu.md).
+- `config.yaml` isteğe bağlı `live` bölümü kazandı. Mevcut önizleme ve tuşları değişmedi.
+- 90–96. dersler eklendi.
+
 ### Faz 8.4.2
 
 - `specialist train`, `evaluate`, `benchmark`, `report` ve `results` komutları eklendi. Protokol ve seçim özetle dondurulur, ayrılmış tahtalar bir kez açılır.

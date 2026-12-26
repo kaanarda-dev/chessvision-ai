@@ -2,7 +2,7 @@
 
 Dijital satranç tahtasını ekran görüntüsünden anlayan masaüstü uygulaması. Hedef: tahtayı bul, 64 kareyi çıkar, kendi CNN'imizle taşları tanı, FEN üret, eğitsel analiz sun. İnsanlar arası maçlarda gizli yardım hedef dışıdır.
 
-- **Sürüm:** 0.8.0 · **Faz:** 8.4.2 (tek temalı özel model) tamamlandı, Faz 9 başlamadı. Ayrılmış 10 gerçek tahtada altı özel ağ ve şablon eşleştirme 640 / 640 kare, 10 / 10 tahta, Model C 0 / 10 tahta. Tek tema ve boyut, 84 farklı kare, genelleme garantisi değil. Genel Model C, epoch 28, 8.3'te: sentetik bilinen stillerde hatasız, 15 gerçek tahtada taşların %77'si, uçtan uca %60'ı, **0 tam tahta**. Hepsi başlangıç konumu.
+- **Sürüm:** 0.9.0 · **Faz:** 9 (canlı tanıma) yazılımı tamamlandı, yalnızca çevrimdışı ölçüldü, fiziksel ekran denemesi bekliyor. Faz 10 başlamadı. 8.4.2: ayrılmış 10 gerçek tahtada altı özel ağ ve şablon eşleştirme 640 / 640 kare, 10 / 10 tahta, Model C 0 / 10 tahta. Tek tema ve boyut, 84 farklı kare, genelleme garantisi değil. Genel Model C, epoch 28, 8.3'te: sentetik bilinen stillerde hatasız, 15 gerçek tahtada taşların %77'si, uçtan uca %60'ı, **0 tam tahta**. Hepsi başlangıç konumu.
 - **Güncel durum:** @docs/PROJECT_STATUS.md
 - Yol haritası: `docs/ROADMAP.md` · Deneyler: `docs/EXPERIMENTS.md` · Mimari: `docs/ARCHITECTURE.md`
 
@@ -27,6 +27,7 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -m chessvision evaluate styles --help  # Faz 8.2
 & $py -m chessvision evaluate real --help    # Faz 8.3
 & $py -m chessvision specialist --help       # Faz 8.4, train / evaluate / results 8.4.2'dir
+& $py -m chessvision live --help             # Faz 9, pencere yakalama kapalı açılır
 & $py -m pytest -q                       # testler, GPU yoksa GPU testleri atlanır
 & $py -m ruff check . ; & $py -m ruff format --check . ; & $py -m pip check
 ```
@@ -35,7 +36,7 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 
 ## Kaynak kod
 
-`src/chessvision/`: `capture`, `processing`, `detection`, `grid`, `visualization`, `dataset`, `augmentation`, `core`, `evaluation`, `specialist`, `ml` (`core`, `models`, `data`, `diagnostics`, `training`, `specialist`). Ayarlar: `config.yaml`, `augmentation.yaml`, `ml.yaml`, `specialist.yaml`. PyTorch yalnızca `ml` içinde içe aktarılır, diğer komutlar onsuz çalışmalıdır.
+`src/chessvision/`: `capture`, `processing`, `detection`, `grid`, `visualization`, `dataset`, `augmentation`, `core`, `evaluation`, `specialist`, `live`, `ml` (`core`, `models`, `data`, `diagnostics`, `training`, `specialist`). Ayarlar: `config.yaml`, `augmentation.yaml`, `ml.yaml`, `specialist.yaml`. Canlı ayarlar `config.yaml` içindeki `live` bölümündedir. PyTorch yalnızca `ml` içinde içe aktarılır, diğer komutlar onsuz çalışmalıdır.
 
 ## Veri
 
@@ -58,6 +59,7 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 - 8.3 sonuçları görüldü. Bu görüntülerle seçilen bir model için bağımsız ölçüm sayılmazlar.
 - Özelleşmiş veri `%LOCALAPPDATA%\ChessVision\specialist` klasöründedir, Git'e girmez. Kabul edilen dosyaları elle değiştirme, düzeltme yeni revizyondur. Kullanıcı adına tahta kabul etme. Çizilmiş tahtalar (`rendered`) yalnızca eğitime girer, gerçek görüntü diye sayma.
 - 8.4.2'nin on `final` tahtası bir kez açıldı (`specialist/experiments/final_access.json`). Defteri silme, yeni model için yeni tahta gerekir. Referans ekranı 8.3'teki `boards_13` ile neredeyse aynıdır, eğitime girerse o tahta bağımsız sayılmaz.
+- Canlı tanıma: `live.recognizer.Recognizer` tek çekirdektir, pencere ve oynatma aynı kodu kullanır. Yalnızca `BoardState.confirmed` onaylı konumdur. Şüphe denetimi tahmini düzeltmez. Görüntü yalnızca `S` ile kaydedilir (`live_snapshots`). Ölçüm raporları `specialist\live_reports` içindedir.
 - Veri imzası veya denetim hatasını atlatma, nedenini bul.
 - Sürüm yükseltirken `dataset_builder.COMPATIBLE` listesini, `pyproject.toml` ve `config.yaml` sürümünü birlikte güncelle, sonra `pip install --no-deps -e .` çalıştır.
 
@@ -73,6 +75,7 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 
 ## Bilinen sınırlar
 
+- Canlı tanıma tek yeşil-krem temaya özeldir. Fiziksel ekranla doğruluk ve hız ölçülmedi. Kare ortasında uzun tutulan taş ayırt edilemez. CPU'da CNN saniyede 10 okumaya ulaşmaz.
 - Gerçek görüntüde en zayıf nokta taş çizimidir (C'de siyah şah 1/15). C, taş dokulu temada boş kareleri at sanar. Algılayıcı 15 görüntüden 3'ünü bulamadı. Küçük tahtalarda konum hatası kare hizasını belirgin bozar.
 - Yeni taş çizimlerinde başarı stile göre değişir (C, D4: `heritage` %98,8, `contour` %63,1). Yeni temalar tek başına hata üretmedi. Artırma karşılaştırması tek tohumludur.
 - Doğrulama tavana ulaştı (üç deneyde 975/975). Eğitimle aynı tema ve taş stillerini paylaşır, artırma profillerini ayıramaz.

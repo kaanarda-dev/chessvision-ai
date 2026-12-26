@@ -46,4 +46,4 @@ Kare için de durum benzerdir. 640 karede sıfır hata, kareler bağımsız olsa
 1. Aday önceden belirlidir, diğer sayılar seçim için kullanılmaz. 2. Kararı etkiledikleri için bağımsız sayılmazlar. Yeni son ölçüm tahtaları gerekir.
 </details>
 
-[Önceki ders](88_tohum_duyarliligi.md) · [Faz 8.4.2 raporu](faz_8_4_2_raporu.md)
+[Önceki ders](88_tohum_duyarliligi.md) · [Sonraki ders](90_real_time_inference.md) · [Faz 8.4.2 raporu](faz_8_4_2_raporu.md)

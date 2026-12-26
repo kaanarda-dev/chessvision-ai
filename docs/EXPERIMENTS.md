@@ -103,6 +103,12 @@ Deney `phase842_20261226_184525_8ef216`. Protokol eğitimden, seçim son ölçü
 
 **Yorum.** Özel yöntemler tavandadır, birbirlerine göre sıralanamaz. Ayrıntı: [Faz 8.4.2 raporu](faz_8_4_2_raporu.md).
 
+## Faz 8.5 ve 9 · Canlı tanıma tanılaması
+
+Ağırlıklar değişmedi. 580 çizilmiş görüntü ve on çizilmiş dizi, eğitim tahtalarının taşlarıyla üretildi, bağımsız ölçüm değildir. CNN boyut, büyütme ve vurgu değişimlerinde hata yapmadı. Havadaki taşı 143 kez altındaki karede duruyor sandı, bu yüzden kenar ve yer denetimi eklendi. Eşikler aynı görüntülerle seçildi. Ayrıntı: [Faz 9 raporu](faz_9_raporu.md).
+
+Ölçümden önce yazılan hipotez: gerçek ekranda, 640–744 piksellik aynı temada durağan konumlar hatasız okunur. En olası sorun kararsız durumun uzun sürmesidir (oklar, imleç, animasyon). Deney: elle 20 hamle, yanlış ve kaçan onayların sayımı.
+
 ## Karar kuralları
 
 - 8.4.2'nin on tahtası kullanıldı. Yeni bir özel model için yeni ayrılmış tahtalar gerekir.
