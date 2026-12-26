@@ -63,14 +63,8 @@ def drawn(engine, painter, settings, detection, games=5, plies=60, seed=7) -> di
     return dict(**out, games=games, mistakes=mistakes)
 
 
-def overhead(load, choice, painter, settings, detection, seconds=6, rounds=4) -> dict:
-    """The live window without tracking, with it, and on its page, in turns.
-
-    A drawn game advances by one move every 0.4 seconds, fed from memory at 60
-    pictures per second. Physical capture is not included.
-    """
-    from .panel import TrackingPanel
-
+def game_pictures(painter) -> list:
+    """A drawn game that advances by one move every 0.4 s at 60 pictures/s."""
     base = Scene(size=744, at=(200, 100), canvas=(1920, 1080))
     board, images = chess.Board(), []
     pictures = [painter.draw(replace(base, fen=board.board_fen()))]
@@ -79,6 +73,18 @@ def overhead(load, choice, painter, settings, detection, seconds=6, rounds=4) ->
         pictures.append(painter.draw(replace(base, fen=board.board_fen())))
     for picture in pictures:
         images += [picture] * 24
+    return images
+
+
+def overhead(load, choice, painter, settings, detection, seconds=6, rounds=4) -> dict:
+    """The live window without tracking, with it, and on its page, in turns.
+
+    A drawn game advances by one move every 0.4 seconds, fed from memory at 60
+    pictures per second. Physical capture is not included.
+    """
+    from .panel import TrackingPanel
+
+    images = game_pictures(painter)
     process, runs = psutil.Process(), []
     for turn in range(3 * rounds):
         page = (None, 0, 1)[turn % 3]

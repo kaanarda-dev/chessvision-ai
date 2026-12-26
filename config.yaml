@@ -1,6 +1,6 @@
 application:
   name: ChessVision AI
-  version: "0.10.0"
+  version: "0.11.0"
 
 capture:
   monitor: 1
@@ -79,3 +79,22 @@ tracking:
   grace_ms: 800  # An unexplained board may still be an animation
   queue: 64
   moved_ms: 900
+
+# Local Stockfish analysis, always started by hand. See docs/faz_11_raporu.md.
+engine:
+  enabled: true
+  path: null  # null finds the copy installed by "chessvision engine --install"
+  threads: 4
+  hash_mb: 256
+  multipv: 3  # Candidate moves, 1 to 5
+  preset: BALANCED  # QUICK, BALANCED, DEEP, DEPTH 10 / 15 / 20 / 25 or CUSTOM
+  show_wdl: true
+  custom:  # Used by CUSTOM. null switches a limit off, the first one reached ends
+    depth: 18
+    time_ms: 10000
+    nodes: null
+  cap_ms: 60000  # Hard end, because a depth has no fixed duration
+  cache_size: 256
+  startup_s: 15
+  stop_s: 3
+  max_restarts: 3  # Automatic restarts within one minute

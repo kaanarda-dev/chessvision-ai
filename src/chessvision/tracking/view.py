@@ -212,24 +212,33 @@ def draw_board(
     canvas[y : y + size, x : x + size] = image
 
 
-def draw_tabs(canvas, page: int, snap: Snapshot) -> Hits:
+def draw_tabs(canvas, page: int, snap: Snapshot, pages=PAGES) -> Hits:
     """The page row, with the tracking state visible on every page."""
     x, y, hits = 16, 46, []
-    for n, title in enumerate(PAGES):
-        box = x, y, 132, 22
+    size = 132 if len(pages) <= 5 else 120
+    for n, title in enumerate(pages):
+        box = x, y, size, 22
         active = n == page
         cv2.rectangle(
-            canvas, (x, y), (x + 131, y + 21), MINT if active else (70, 58, 45), -1
-        )
+            canvas, (x, y), (x + size - 1, y + 21),
+            MINT if active else (70, 58, 45), -1,
+        )  # fmt: skip
         label(
             canvas, f"{n + 1}  {title}", x + 8, y + 16, 0.44, INK if active else WHITE
         )
         hits.append((box, ("page", n)))
-        x += 138
+        x += size + 6
     text = f"Tracking: {snap.state.value}"
     if snap.event and snap.node:
         text += f"   {snap.event.kind.value}: {snap.event.text}"
-    label(canvas, text[:84], x + 10, y + 16, 0.44, COLORS.get(snap.state, MUTED))
+    label(
+        canvas,
+        text[: 84 if size > 120 else 66],
+        x + 10,
+        y + 16,
+        0.44,
+        COLORS.get(snap.state, MUTED),
+    )
     return hits
 
 
@@ -579,7 +588,8 @@ def page_inspector(canvas, snap: Snapshot, ui: Ui, orientation: str) -> Hits:
     return []
 
 
-def page_keys(canvas) -> Hits:
+def page_keys(canvas, engine=()) -> Hits:
+    """engine adds the keys of the engine pages, if there are any."""
     x = 16
     for title, rows in HELP:
         _panel(canvas, (x, 92, 354, 600), title)
@@ -587,12 +597,19 @@ def page_keys(canvas) -> Hits:
             label(canvas, key, x + 12, 122 + 30 * n, 0.46, MINT)
             label(canvas, text, x + 88, 122 + 30 * n, 0.4, WHITE)
         x += 365
+    if engine:
+        label(canvas, "6 7", 393, 302, 0.46, MINT)
+        label(canvas, "engine analysis, diagnostics", 469, 302, 0.4, WHITE)
+        label(canvas, "ON THE ENGINE PAGES", 393, 344, 0.45, MUTED)
+        for n, (key, text) in enumerate(engine):
+            label(canvas, key, 393, 372 + 27 * n, 0.46, MINT)
+            label(canvas, text, 469, 372 + 27 * n, 0.4, WHITE)
     note = (
         "A picture shows only the pieces. Whose turn it is, castling, en passant "
         "and the counters come from the start position and the moves."
     )
     for n, line in enumerate(wrap(note, 42)):
-        label(canvas, line, 393, 330 + 20 * n, 0.42, MUTED)
+        label(canvas, line, 28, 430 + 20 * n, 0.42, MUTED)
     return []
 
 

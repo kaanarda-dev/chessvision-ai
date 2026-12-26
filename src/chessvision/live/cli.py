@@ -16,7 +16,8 @@ def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="chessvision live",
         description="Open the live recognition window. Capture starts with SPACE.",
-        epilog="It reads a board. It never suggests or plays a move.",
+        epilog="Recognition never suggests a move. Engine analysis is a separate page, "
+        "off until you start it, for analysis boards and finished games.",
     )
     p.add_argument("--device", choices=("cuda", "cpu"), help="Default: CUDA if usable")
     p.add_argument("--backend", choices=BACKENDS)
@@ -42,7 +43,11 @@ def parser() -> argparse.ArgumentParser:
         "--no-tracking", action="store_true", help="Recognition only, without a game"
     )
     p.add_argument(
-        "--page", type=int, choices=range(1, 6), default=1, help="First page, 2: game"
+        "--page",
+        type=int,
+        choices=range(1, 8),
+        default=1,
+        help="First page, 2: game, 6: engine analysis",
     )
     p.add_argument("--window", action="store_true", help="With --replay: show it")
     return p
@@ -143,7 +148,14 @@ def _run(args) -> int:
 
     wanted, panel = tracking_settings(args.config), None
     if wanted.enabled and not args.no_tracking:
-        panel = TrackingPanel(TrackingService(wanted))
+        from chessvision.engine.analysis_service import AnalysisService
+        from chessvision.engine.engine_config import load_settings as engine_settings
+
+        engine = engine_settings(args.config)
+        panel = TrackingPanel(
+            TrackingService(wanted),
+            engine=AnalysisService(engine) if engine.enabled else None,
+        )
         panel.show(args.page - 1)
     controller = Controller(
         load,

@@ -72,6 +72,7 @@ class Row:
     future: bool
     placement: str
     squares: tuple[str, str]
+    fen: str | None = None  # None while any field is unknown.
 
 
 @dataclass(frozen=True)
@@ -98,6 +99,7 @@ class Snapshot:
     counts: dict[str, int]
     games: int
     variations: int
+    start: str | None = None  # Complete FEN before the first row, if known.
 
     @property
     def position(self) -> Position | None:
@@ -494,6 +496,7 @@ class Tracker:
                     i > here,
                     node.position.placement,
                     (r.source, r.target),
+                    node.position.full_fen,
                 )
             )
         return tuple(out)
@@ -532,6 +535,7 @@ class Tracker:
             dict(self.counts),
             sum(n.parent is None for n in self.tree.nodes),
             branching,
+            None if root is None else self.tree[root].position.full_fen,
         )
 
 

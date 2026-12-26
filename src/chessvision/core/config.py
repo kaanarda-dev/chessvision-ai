@@ -59,6 +59,7 @@ def load_config(
         grid = GridConfig.from_mapping(raw.pop("grid", {}))
         raw.pop("live", None)  # Checked by chessvision.live.models.
         raw.pop("tracking", None)  # Checked by chessvision.tracking.settings.
+        raw.pop("engine", None)  # Checked by chessvision.engine.engine_config.
     if not isinstance(raw, dict) or set(raw) != set(schema):
         raise ValueError(f"Expected configuration sections: {', '.join(schema)}")
     for section, keys in schema.items():

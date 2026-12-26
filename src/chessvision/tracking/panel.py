@@ -35,12 +35,20 @@ def keep(tracker, root: Path) -> str:
 
 class TrackingPanel:
     def __init__(
-        self, service: TrackingService, folder: Path | None = None, tools=None
+        self,
+        service: TrackingService,
+        folder: Path | None = None,
+        tools=None,
+        engine=None,
     ):
         self.service, self.tools = service, tools or Dialogs()
         self.folder = folder or session.folder()
         self.ui = Ui()
         self.hits: list = []
+        self.engine = None  # Optional EnginePanel, it only reads the game.
+        self.pages = PAGES
+        if engine is not None:
+            self.attach(engine)
         self._pressed, self._until = "", 0.0
         self._saved = 0  # Positions in the tree at the last save.
 
@@ -48,8 +56,18 @@ class TrackingPanel:
     def page(self) -> int:
         return self.ui.page
 
+    def attach(self, service) -> None:
+        """Add the engine pages. Without them nothing else changes."""
+        from chessvision.engine.panel import PAGES as MORE
+        from chessvision.engine.panel import EnginePanel
+
+        self.engine = EnginePanel(service, self.tools, self.folder)
+        self.pages = PAGES + MORE
+
     def show(self, page: int) -> None:
-        self.ui.page = page % len(PAGES)
+        self.ui.page = page % len(self.pages)
+        if self.engine:
+            self.engine.show(self.ui.page >= len(PAGES))
         if self.ui.page == 4:
             self._list()
 
@@ -76,9 +94,13 @@ class TrackingPanel:
             ",": lambda: self._browse(-1), ".": lambda: self._browse(1),
             "\t": lambda: self.show(self.ui.page + 1),
         }  # fmt: skip
-        if key in "12345" and key:
+        if key and key in "1234567"[: len(self.pages)]:
             self.show(int(key) - 1)
             return True, None
+        if self.engine and self.engine.visible:
+            used, text = self.engine.key(key, self.service.snapshot, self.ui.review)
+            if used:
+                return True, text
         if key not in actions:
             return False, None
         return True, actions[key]()
@@ -253,6 +275,8 @@ class TrackingPanel:
         name, *values = action
         if name == "page":
             self.show(values[0])
+        elif self.engine and self.engine.visible:
+            return self.engine.click(action, self.service.snapshot, self.ui.review)
         elif name == "row":
             self.ui.review = values[0]
             self._browse(0)
@@ -268,7 +292,9 @@ class TrackingPanel:
         return None
 
     def wheel(self, down: bool) -> None:
-        if self.ui.page in (1, 2):
+        if self.engine and self.engine.visible and self.engine.ui.use_import:
+            self.engine.browse(1 if down else -1)
+        elif self.ui.page in (1, 2, 5, 6):
             self._browse(1 if down else -1)
 
     def close(self) -> None:
@@ -285,12 +311,14 @@ class TrackingPanel:
             self.service.flush(5)
         finally:
             self.service.close()
+            if self.engine:
+                self.engine.close()
 
     # Drawing.
 
     def tabs(self, canvas) -> None:
         """On top of the recognition page."""
-        self.hits = draw_tabs(canvas, self.ui.page, self.service.snapshot)
+        self.hits = draw_tabs(canvas, self.ui.page, self.service.snapshot, self.pages)
 
     def compose(self, view, orientation, where, message, color, replay) -> np.ndarray:
         canvas = np.full((HEIGHT, WIDTH, 3), INK, np.uint8)
@@ -298,7 +326,14 @@ class TrackingPanel:
         if ui.review is not None and ui.review >= len(snap.rows):
             ui.review = None
         draw_header(canvas, view, where, replay)
-        hits = draw_tabs(canvas, ui.page, snap)
+        hits = draw_tabs(canvas, ui.page, snap, self.pages)
+        if ui.page >= len(PAGES):
+            hits += self.engine.compose(
+                canvas, ui.page - len(PAGES), snap, ui.review, orientation,
+                message, color,
+            )  # fmt: skip
+            self.hits = hits
+            return canvas
         if ui.page == 1:
             stats = self.service.stats.snapshot()
             hits += page_tracking(
@@ -307,7 +342,7 @@ class TrackingPanel:
         elif ui.page == 2:
             hits += page_inspector(canvas, snap, ui, orientation)
         elif ui.page == 3:
-            hits += page_keys(canvas)
+            hits += page_keys(canvas, self.engine.help if self.engine else ())
         elif ui.page == 4:
             hits += page_sessions(canvas, snap, ui)
         self.hits = hits

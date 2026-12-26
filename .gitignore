@@ -57,3 +57,8 @@ models/*
 external_data/
 real_v1_*/
 *.zip
+
+# Chess engines and their networks are installed outside the repository
+engines/
+stockfish*.exe
+*.nnue
