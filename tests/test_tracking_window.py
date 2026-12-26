@@ -537,7 +537,8 @@ def test_measurements_with_drawn_boards(world, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "default_root", lambda: tmp_path / "datasets")
     monkeypatch.setattr(evaluation, "drawn", lambda *a, **k: dict(ok=k))
     monkeypatch.setattr(evaluation, "overhead", lambda *a, **k: dict(ok=1))
+    monkeypatch.setattr(evaluation, "overlays", lambda *a, **k: dict(ok=2))
     monkeypatch.setattr(engine, "close", lambda: None, raising=False)
-    for kind in ("drawn", "overhead"):
+    for kind in ("drawn", "overhead", "overlays"):
         assert cli.main(["evaluate", kind, "--backend", "template"]) == 0
     assert '"backend": "template"' in capsys.readouterr().out

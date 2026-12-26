@@ -38,6 +38,8 @@ def write(tree: GameTree, node: int) -> str:
             following = place.add_variation(chess.Move.from_uci(record.uci))
             if record.origin == "recovered":
                 following.comment = "recovered" + ("" if record.shown else ", not seen")
+            elif record.origin == "assisted":
+                following.comment = "read with doubts, the only legal move that fits"
             stack.append((child, following))
     end = tree.line(node)[-1]
     last = tree[end].position.board()

@@ -1,6 +1,6 @@
 application:
   name: ChessVision AI
-  version: "0.11.0"
+  version: "0.11.1"
 
 capture:
   monitor: 1
@@ -69,6 +69,7 @@ live:
   redetect_share: 0.5
   edge_share: 0.10
   min_overlap: 0.78  # 0 disables the check for pieces off their place
+  assist_ms: 500  # A doubtful board must rest this long to count as evidence
 
 # Rules on top of recognition. See docs/104.
 tracking:
@@ -79,6 +80,8 @@ tracking:
   grace_ms: 800  # An unexplained board may still be an animation
   queue: 64
   moved_ms: 900
+  assist: true  # Explain a doubtful board by the only legal move that fits
+  max_hidden: 8  # Squares that may stay unexplained by an overlay
 
 # Local Stockfish analysis, always started by hand. See docs/faz_11_raporu.md.
 engine:

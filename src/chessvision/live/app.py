@@ -22,8 +22,9 @@ from chessvision.visualization.render import MINT, banner
 from chessvision.visualization.selection import Selection
 
 from .controller import Controller
+from .explain import objections
 from .models import State
-from .view import AMBER, HEIGHT, RED, WIDTH, Options, compose, square_under
+from .view import AMBER, HEIGHT, RED, WIDTH, Options, around, compose, square_under
 
 log = logging.getLogger("chessvision.live")
 TITLE = "ChessVision AI — Live Recognition"
@@ -176,7 +177,10 @@ class LiveApp:
             if not good:
                 raise OSError("Cannot encode the snapshot")
             (folder / f"{name}.png").write_bytes(data.tobytes())
+        if state.box is not None and state.epoch == view.frame.epoch:
+            self._crops(folder, view.frame.image, state)
         report = dict(
+            reasons=objections(state),
             state=state.state.value,
             frame_id=state.frame_id,
             orientation=state.orientation,
@@ -185,15 +189,34 @@ class LiveApp:
             warnings=state.warnings,
             timings=state.timings,
             backend=view.engine.name if view.engine else None,
+            confirmed=state.confirmed is not None,
+            last_stable=None if state.last_stable is None else state.last_stable,
+            overlays=state.evidence.overlays if state.evidence else (),
+            evidence_steady=bool(state.evidence and state.evidence.steady),
+            tracking=self.tracking.diagnosis(state) if self.tracking else None,
             squares=[
                 {k: getattr(s, k) for k in s.__dataclass_fields__}
                 for s in state.squares
             ],
         )
-        text = json.dumps(report, indent=2)
+        text = json.dumps(report, indent=2, default=lambda v: v.tolist())
         (folder / "state.json").write_text(text, encoding="utf-8")
         log.info("Saved a requested snapshot to %s", folder)
-        self.notify(f"Saved locally: {folder.name}")
+        self.notify(f"Diagnosis saved locally: {folder.name}", 6)
+
+    @staticmethod
+    def _crops(folder: Path, image, state) -> None:
+        """The board with a little room, and every square as it was read."""
+        x, y, w, h = around(state.box, image.shape)
+        pictures = {"board": image[y : y + h, x : x + w]}
+        for s in state.squares:
+            u, v, a, b = s.box
+            pictures[f"squares/{s.square}"] = image[v : v + b, u : u + a]
+        (folder / "squares").mkdir()
+        for name, part in pictures.items():
+            good, data = cv2.imencode(".png", part)
+            if good:
+                (folder / f"{name}.png").write_bytes(data.tobytes())
 
     def key(self, code: int) -> bool:
         """Handle one key. False asks to close the window."""

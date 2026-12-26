@@ -14,6 +14,8 @@ import numpy as np
 
 from chessvision.detection.models import Box
 from chessvision.evaluation.board_view import square_at
+from chessvision.live.explain import objections
+from chessvision.live.models import State
 from chessvision.live.view import (
     AMBER,
     BLUE,
@@ -28,10 +30,10 @@ from chessvision.live.view import (
 )
 from chessvision.visualization.render import INK, MINT, MUTED, WHITE, label
 
-from .board_converter import to_ids
+from .board_converter import to_ids, to_placement
 from .events import ERRORS, Decision
 from .fen_manager import FIELDS, possible_en_passant
-from .game_state import IMPORTED, RECOVERED
+from .game_state import ASSISTED, IMPORTED, RECOVERED
 from .tracker import Snapshot, Sync, Tracking
 
 type Hits = list[tuple[Box, tuple]]
@@ -44,6 +46,7 @@ MOVES: Box = (822, 92, 290, 480)
 FEN: Box = (322, 604, 790, 88)
 SIDE: Box = (1130, 92, 334, 600)
 LINE = 20
+VIOLET = (240, 150, 200)  # Moves read with doubts, see game_state.ASSISTED.
 COLORS = {
     Tracking.TRACKING: MINT,
     Tracking.MOVE_DETECTED: MINT,
@@ -106,7 +109,7 @@ HELP = (
             ("D", "automatic board detection"),
             ("T", "read the board again"),
             ("M", "next backend"),
-            ("S", "save one picture locally"),
+            ("S", "save a diagnosis locally"),
             ("Q Q", "close, ESC ESC works too"),
         ),
     ),
@@ -298,11 +301,43 @@ def gaps(snap: Snapshot) -> list[tuple[str, list[tuple[str, tuple]]]]:
     return out
 
 
-def draw_side(canvas, snap: Snapshot, stats: dict, dropped: int) -> Hits:
+def reading(view, orientation: str) -> tuple[str | None, tuple[str, ...], str]:
+    """The unconfirmed board on screen, its doubtful squares, and the reason."""
+    state = view.state if view else None
+    if state is None or state.raw is None or state.state is State.STABLE:
+        return None, (), ""
+    placement = to_placement(state.raw, orientation)
+    doubts = tuple(s.square for s in state.uncertain)
+    return placement, doubts, ". ".join(objections(state))
+
+
+def verdict(outcome: str) -> tuple[str, str, str]:
+    """'1-0 checkmate' as ('CHECKMATE', 'White wins', 'Result: 1-0')."""
+    result, _, how = outcome.partition(" ")
+    winner = {"1-0": "White wins", "0-1": "Black wins"}.get(result, "Draw")
+    return how.upper(), winner, f"Result: {result}"
+
+
+def draw_result(canvas, area: Box, outcome: str, final: str) -> None:
+    x, y, w, h = area
+    cv2.rectangle(canvas, (x, y), (x + w - 1, y + h - 1), (70, 58, 45), -1)
+    cv2.rectangle(canvas, (x, y), (x + w - 1, y + h - 1), MINT, 2)
+    title, winner, result = verdict(outcome)
+    size = 0.75 if len(title) < 14 else 0.45
+    label(canvas, title, x + 14, y + 28, size, MINT, 2)
+    label(canvas, winner, x + 14, y + 52, 0.55, WHITE)
+    label(canvas, result, x + 14, y + 73, 0.45, WHITE)
+    if final:
+        label(canvas, f"Final move: {final}", x + 14, y + 92, 0.45, WHITE)
+
+
+def draw_side(canvas, snap: Snapshot, stats: dict, dropped: int, why="") -> Hits:
     _panel(canvas, SIDE, "GAME")
     x, y = SIDE[0] + 12, SIDE[1] + 24
     label(canvas, snap.state.value, x, y, 0.6, COLORS.get(snap.state, MUTED), 2)
     text = snap.hint or MEANING[snap.state]
+    if why and snap.state is not Tracking.GAME_OVER:
+        text = f"{why}. {snap.assist}" if snap.assist else f"{why}."
     for line in wrap(text, 45)[:3]:
         y += 17
         label(canvas, line, x, y, 0.4, WHITE)
@@ -369,7 +404,10 @@ def draw_side(canvas, snap: Snapshot, stats: dict, dropped: int) -> Hits:
             (
                 ("Games, branches", f"{snap.games}, {snap.variations}"),
                 ("Moves seen", str(c.get("move", 0))),
-                ("Moves recovered", str(c.get("recovered move", 0))),
+                (
+                    "Assisted, recovered",
+                    f"{c.get('assisted move', 0)}, {c.get('recovered move', 0)}",
+                ),
                 ("Back, jumps", f"{c.get('undo', 0)}, {c.get('jump', 0)}"),
                 ("Refused boards", str(c.get("rejected", 0))),
                 ("Lost agreement", f"{c.get('desynchronized', 0)}, dropped {dropped}"),
@@ -407,6 +445,10 @@ def draw_moves(canvas, snap: Snapshot, ui: Ui) -> Hits:
     here = next(
         (i for i, r in enumerate(snap.rows) if r.node == snap.node.id), -1
     )  # -1 is the start.
+    if snap.outcome:
+        h -= 108
+        final = snap.rows[here].san if here >= 0 else ""
+        draw_result(canvas, (x + 8, y + h, w - 16, 100), snap.outcome, final)
     chosen = here if ui.review is None else ui.review
     room = (h - 52) // LINE
     focus = places[chosen][0] if chosen >= 0 else 0
@@ -428,6 +470,8 @@ def draw_moves(canvas, snap: Snapshot, ui: Ui) -> Hits:
         color = WHITE
         if row.origin == RECOVERED:
             color = AMBER
+        elif row.origin == ASSISTED:
+            color = VIOLET
         elif row.origin == IMPORTED:
             color = BLUE
         if row.future:
@@ -438,8 +482,8 @@ def draw_moves(canvas, snap: Snapshot, ui: Ui) -> Hits:
         hits.append(((left - 5, top, 98, LINE), ("row", i)))
     y += h - 8
     for text, color, at in (
-        ("seen", WHITE, 14), ("recovered", AMBER, 58),
-        ("imported", BLUE, 142), ("< current", MUTED, 214),
+        ("seen", WHITE, 12), ("assisted", VIOLET, 48), ("recovered", AMBER, 106),
+        ("imported", BLUE, 172), ("< now", MUTED, 234),
     ):  # fmt: skip
         label(canvas, text, x + at, y, 0.38, color)
     return hits
@@ -489,9 +533,14 @@ def page_tracking(canvas, view, snap, ui: Ui, orientation, stats, dropped=0) -> 
         if not view.running:
             _centered(canvas, SMALL, "PAUSED", 0, 0.7, WHITE)
     differs = snap.differs if snap.node else ()
-    title = "SEEN BOARD" + (f"   {len(differs)} squares differ" if differs else "")
-    _panel(canvas, SEEN, title)
-    draw_board(canvas, SEEN, snap.seen, orientation, marks=differs)
+    raw, doubts, why = reading(view, orientation)
+    if raw:
+        _panel(canvas, SEEN, "RAW READING, NOT CONFIRMED")
+        draw_board(canvas, SEEN, raw, orientation, marks=doubts)
+    else:
+        title = f"SEEN BOARD   {len(differs)} squares differ" if differs else ""
+        _panel(canvas, SEEN, title or "SEEN BOARD")
+        draw_board(canvas, SEEN, snap.seen, orientation, marks=differs)
 
     node = snap.node
     placement = node.position.placement if node else None
@@ -515,7 +564,7 @@ def page_tracking(canvas, view, snap, ui: Ui, orientation, stats, dropped=0) -> 
         cv2.rectangle(canvas, (x - 3, y - 3), (x + w + 2, y + h + 2), color, 3)
     hits = draw_moves(canvas, snap, ui)
     draw_fen(canvas, snap)
-    return hits + draw_side(canvas, snap, stats, dropped)
+    return hits + draw_side(canvas, snap, stats, dropped, why)
 
 
 def page_inspector(canvas, snap: Snapshot, ui: Ui, orientation: str) -> Hits:

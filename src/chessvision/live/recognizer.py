@@ -9,6 +9,7 @@ from time import perf_counter
 
 import numpy as np
 
+from chessvision.dataset.classes import CLASSES
 from chessvision.detection.board_tracker import BoardTracker
 from chessvision.detection.models import Box, DetectionConfig
 from chessvision.grid import Grid, GridConfig, GridExtractor
@@ -18,10 +19,14 @@ from .board_state import BoardState, StableHistory
 from .confidence import CROSSING, uncertain, warnings
 from .inference_engine import Engine
 from .models import Frame, Inference, LiveSettings, SquarePrediction, State, piece_name
+from .overlay import Evidence, Grade, examine
 from .stability import changed_share
-from .temporal_filter import TemporalFilter
+from .temporal_filter import EvidenceFilter, TemporalFilter
 
 MISALIGNED = 8  # This many squares with foreign edges suggest a shifted box.
+PATIENCE = 0.2  # Seconds of doubt before overlays are looked for.
+EVERY = 0.1  # Seconds between two examinations of a resting picture.
+MOVING = 0.3  # The same while something moves, as a blinking badge does.
 
 
 class Recognizer:
@@ -38,6 +43,7 @@ class Recognizer:
         self.tracker = BoardTracker(detection)
         self.detect = detect
         self.filter = TemporalFilter(self.settings)
+        self.evidence = EvidenceFilter(self.settings)
         self.history = StableHistory(self.settings.stale_ms)
         self.epoch, self.last_id, self.last_time = 0, -1, float("-inf")
         self.set_orientation(orientation)
@@ -64,7 +70,10 @@ class Recognizer:
 
     def _lose(self) -> None:
         self._box: Box | None = None
-        self._crop = self._inference = self._reasons = None
+        self._crop = self._inference = self._reasons = self._squares = None
+        self._doubted: float | None = None  # When the present doubt began.
+        self._examined = float("-inf")
+        self.evidence.reset()
         self._realigned = float("-inf")
 
     def _locate(self, image, now: float, share: float) -> tuple[bool, float]:
@@ -133,7 +142,8 @@ class Recognizer:
         timings["preprocess_ms"] = self._inference.preprocess_ms
         timings["inference_ms"] = self._inference.inference_ms
         timings["checks_ms"] = 1000 * (perf_counter() - done)
-        self._crop, self._cells = grid.board, grid.squares
+        self._found: Evidence | None = None
+        self._crop, self._cells, self._squares = grid.board, grid.squares, squares
         return grid
 
     def process(self, frame: Frame) -> BoardState | None:
@@ -185,9 +195,35 @@ class Recognizer:
                     self._box = found.bounding_box
                     self._confidence = found.confidence_score
                     self._classify(image, timings)
+        self._examine(changed, frame.time, timings)
         state = self._publish(frame, moving, ran, timings)
         timings["total_ms"] = 1000 * (perf_counter() - start)
         return state
+
+    def _examine(self, changed, now: float, timings: dict) -> None:
+        """Look for overlays once a doubt lasts. A quiet board costs nothing."""
+        if not any(self._reasons):
+            self._doubted = None
+            self.evidence.reset()
+            return
+        if self._doubted is None:
+            self._doubted = now
+        self.evidence.touch(changed)
+        self.evidence.compare(self._inference.ids)
+        wait = MOVING if changed.any() else EVERY
+        if now - self._doubted < PATIENCE or now - self._examined < wait:
+            return
+        start, self._examined = perf_counter(), now
+        if self._found is None:  # A resting picture is examined only once.
+            self._found = examine(
+                self._inference,
+                self._squares,
+                self._reasons,
+                self.settings,
+                self.engine.placement,
+            )
+        self.evidence.update(self._found, now)
+        timings["overlay_ms"] = 1000 * (perf_counter() - start)
 
     def _publish(self, frame, moving, ran, timings) -> BoardState:
         result: Inference = self._inference
@@ -204,6 +240,9 @@ class Recognizer:
         remarks = warnings(result.ids, base)
         if before is None and state is not State.STABLE:
             differs[:] = False
+        found: Evidence | None = self.evidence.last
+        if state is State.STABLE:
+            found = None
         squares = []
         for i, cell in enumerate(self._cells):
             piece, color = piece_name(int(result.ids[i]))
@@ -223,6 +262,19 @@ class Recognizer:
                     state is State.STABLE,
                     bool(differs[i]),
                     frame.id,
+                    ()
+                    if result.top is None
+                    else tuple(
+                        (CLASSES[int(c)].name.replace("_", " "), float(v))
+                        for c, v in zip(result.top[i], result.top_score[i], strict=True)
+                    ),
+                    (
+                        Grade(int(found.grades[i]))
+                        if found
+                        else Grade.HIDDEN
+                        if self._reasons[i]
+                        else Grade.CLEAR
+                    ).name.lower(),
                 )
             )
         return BoardState(
@@ -244,6 +296,7 @@ class Recognizer:
             float(result.score.min()),
             result.kind,
             tuple(remarks),
+            found,
             inferred=moving,
             detected_now=ran,
             timings=timings,
@@ -263,6 +316,7 @@ def paused(state: BoardState | None = None) -> BoardState:
         last_stable_time=None,
         squares=(),
         changed=(),
+        evidence=None,
         warnings=(),
         recognition_confidence=None,
     )

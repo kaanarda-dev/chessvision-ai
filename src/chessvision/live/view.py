@@ -13,6 +13,7 @@ from chessvision.visualization.render import INK, MINT, MUTED, PANEL, WHITE, lab
 
 from .confidence import suspicious_kings
 from .controller import View
+from .explain import objections
 from .models import State
 
 WIDTH, HEIGHT = 1480, 838
@@ -65,7 +66,7 @@ KEYS = (
         ("Z", "zoom"),
         ("V", "clean"),
         ("P", "inspect"),
-        ("S", "save"),
+        ("S", "diagnosis"),
         ("Q Q", "exit"),
     ),
 )
@@ -281,14 +282,11 @@ def draw_status(canvas, view: View, options: Options) -> None:
     label(canvas, state.state.value, x, y, 0.75, COLORS[state.state], 2)
     label(canvas, state.message or MEANING[state.state], x, y + 24, 0.45, WHITE)
     y += 48
-    doubts = state.uncertain
-    if doubts and not options.clean:
-        why = {r for s in doubts for r in s.uncertain}
-        names = " ".join(s.square for s in doubts[:8])
-        more = "" if len(doubts) <= 8 else f" +{len(doubts) - 8}"
-        label(canvas, f"Unclear: {names}{more}", x, y, 0.45, AMBER)
-        label(canvas, ", ".join(REASONS[r] for r in sorted(why)), x, y + 18, 0.4, MUTED)
-        y += 40
+    if not options.clean:
+        for text in objections(state)[:3]:
+            label(canvas, text[:62], x, y, 0.45, AMBER)
+            y += 18
+        y += 4
     for text in state.warnings[:2] if not options.clean else ():
         label(canvas, f"Note: {text}", x, y, 0.43, AMBER)
         y += 18
@@ -305,8 +303,12 @@ def draw_status(canvas, view: View, options: Options) -> None:
     parts = [
         f"{kind} {chosen.confidence:.4f}   margin {chosen.margin:.4f}"
         + ("" if chosen.entropy is None else f"   entropy {chosen.entropy:.4f}"),
-        f"next: {chosen.second}   frame {chosen.frame_id}   box {chosen.box}",
-        "The score is not a probability of being right.",
+        "best three: " + ", ".join(f"{n} {v:.3f}" for n, v in chosen.top)
+        if chosen.top
+        else f"next: {chosen.second}",
+        f"check: {', '.join(REASONS[r] for r in chosen.uncertain) or 'no objection'}"
+        + (", overlay found" if chosen.grade == "partly" else ""),
+        f"frame {chosen.frame_id}   box {chosen.box}   A score is no probability.",
     ]
     for n, text in enumerate(parts):
         label(canvas, text, x, y + 18 * (n + 1), 0.4, MUTED)

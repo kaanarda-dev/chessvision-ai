@@ -46,6 +46,7 @@ class LiveSettings:
     redetect_share: float = 0.5
     edge_share: float = 0.10
     min_overlap: float = 0.78
+    assist_ms: int = 500  # A doubtful reading must rest this long to be evidence.
 
     def __post_init__(self):
         if self.backend not in BACKENDS or self.device not in DEVICES:
@@ -61,6 +62,7 @@ class LiveSettings:
             ("stale_ms", 0, 60_000),
             ("search_ms", 0, 60_000),
             ("validation_ms", 0, 60_000),
+            ("assist_ms", 100, 60_000),
         ):
             value = getattr(self, name)
             if type(value) is not int or not low <= value <= high:
@@ -116,6 +118,8 @@ class Inference:
     kind: str
     preprocess_ms: float
     inference_ms: float
+    top: np.ndarray | None = None  # (64, 3) class numbers, best first.
+    top_score: np.ndarray | None = None  # Softmax values, or template costs.
 
 
 @dataclass(frozen=True)
@@ -133,6 +137,8 @@ class SquarePrediction:
     stable: bool
     changed: bool
     frame_id: int
+    top: tuple[tuple[str, float], ...] = ()
+    grade: str = "clear"  # clear, partly or hidden
 
 
 @dataclass(frozen=True, eq=False)

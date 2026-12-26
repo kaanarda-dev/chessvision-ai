@@ -15,16 +15,20 @@ class TrackingSettings:
     grace_ms: int = 800  # An unexplained board may still be an animation.
     queue: int = 64  # Waiting positions. The oldest is dropped when full.
     moved_ms: int = 900  # How long MOVE_DETECTED is shown.
+    assist: bool = True  # Explain doubtful boards by the only fitting legal move.
+    max_hidden: int = 8  # Squares that may stay unexplained by an overlay.
 
     def __post_init__(self):
-        if type(self.enabled) is not bool or type(self.recovery) is not bool:
-            raise ValueError("tracking.enabled and recovery must be booleans")
+        for name in ("enabled", "recovery", "assist"):
+            if type(getattr(self, name)) is not bool:
+                raise ValueError(f"tracking.{name} must be true or false")
         for name, low, high in (
             ("max_candidates", 1, 1_000_000),
             ("max_search_ms", 1, 5_000),
             ("grace_ms", 0, 60_000),
             ("queue", 1, 10_000),
             ("moved_ms", 0, 60_000),
+            ("max_hidden", 0, 16),
         ):
             value = getattr(self, name)
             if type(value) is not int or not low <= value <= high:

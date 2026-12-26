@@ -17,7 +17,7 @@ from .analysis_service import Status
 from .engine_config import CUSTOM, SearchLimits
 from .engine_events import MEANING, EngineState
 from .evaluation import Score
-from .position import AnalysisPosition
+from .position import AnalysisPosition, Ending, ending
 from .principal_variation import Candidate
 
 FONT = cv2.FONT_HERSHEY_SIMPLEX
@@ -115,6 +115,7 @@ class Scene:
     last: tuple[str, ...]
     orientation: str
     cache: tuple[int, int, int, float | None]  # size, hits, misses, rate
+    reading: tuple = (None, (), "")  # Unconfirmed board, doubts, reason.
 
 
 def width(text: str, size: float) -> int:
@@ -247,8 +248,13 @@ def draw_left(canvas, area: Box, scene: Scene) -> None:
         moves = len(final.moves) if final else 0
         names = ("Import", f"game, {moves} moves" if moves else "one position")
     else:
-        _panel(canvas, small, "RECOGNIZED BOARD")
-        draw_board(canvas, small, snap.seen, scene.orientation, marks=snap.differs)
+        raw, doubts, _ = scene.reading
+        if raw:
+            _panel(canvas, small, "RAW READING, NOT CONFIRMED")
+            draw_board(canvas, small, raw, scene.orientation, marks=doubts)
+        else:
+            _panel(canvas, small, "LAST VALIDATED BOARD")
+            draw_board(canvas, small, snap.seen, scene.orientation, marks=snap.differs)
         names = ("Tracking", snap.state.value)
     top = y + w + 28
     _panel(canvas, (x, top, w, y + area[3] - top), "SOURCE POSITION")
@@ -316,6 +322,22 @@ def _card(canvas, area: Box, line: Candidate, chosen: bool, best: bool) -> None:
         label(canvas, text, x + 14, y + 24 + step * (n + 1), size, WHITE)
 
 
+def _draw_ending(canvas, area: Box, over: Ending, position) -> None:
+    """The result instead of recommendations. The final board stays visible."""
+    title = "CHECKMATE" if over.winner else over.text.upper()
+    winner = {1: "White wins", 0: "Draw", -1: "Black wins"}[over.winner]
+    result = {1: "1-0", 0: "1/2-1/2", -1: "0-1"}[over.winner]
+    _centered(canvas, area, title, -70, 1.3 if over.winner else 0.8, MINT)
+    _centered(canvas, area, winner, -28, 0.9, WHITE)
+    _centered(canvas, area, f"Result: {result}", 6, 0.65, WHITE)
+    if position.moves:
+        board = position.board()
+        move = board.pop()
+        _centered(canvas, area, f"Final move: {board.san(move)}", 36, 0.65, WHITE)
+    note = "The game is over, no engine is asked. Go back to analyze again."
+    _centered(canvas, area, note, 72, 0.42)
+
+
 def draw_right(canvas, area: Box, scene: Scene) -> Hits:
     x, y, w, h = area
     status, result, ui = scene.status, scene.result, scene.ui
@@ -332,23 +354,15 @@ def draw_right(canvas, area: Box, scene: Scene) -> Hits:
     goal = clip(goal, 0.42, 280)
     label(canvas, goal, x + w - 14 - width(goal, 0.42), y + 25, 0.42, MUTED)
     top = y + 60
+    over = ending(scene.position.board()) if scene.position else None
+    if over:
+        _draw_ending(canvas, (x, top, w, h - 60), over, scene.position)
+        return []
     if result is None:
         text = scene.reason or (
             "Waiting for the first lines" if ui.running else "Press G to start"
         )
         _centered(canvas, (x, top, w, h - 60), text, 0, 0.6, WHITE)
-        return []
-    if result.ending:
-        score = result.score
-        _centered(canvas, (x, top, w, h - 60), score.text(), -20, 1.4, MINT)
-        _centered(canvas, (x, top, w, h - 60), result.ending.text, 20, 0.6, WHITE)
-        _centered(
-            canvas,
-            (x, top, w, h - 60),
-            "The game is over, no engine is asked.",
-            48,
-            0.42,
-        )
         return []
     best = result.best
     if best is None:
@@ -470,6 +484,8 @@ def page_engine(canvas, scene: Scene) -> Hits:
         )
     elif scene.position:
         title = f"ANALYSIS BOARD   {scene.position.label}"
+    elif scene.placement:
+        title = "LAST VALIDATED BOARD   not analyzed now"
     _panel(canvas, place.board, title)
     if scene.placement is None:
         _centered(canvas, place.board, "No position", -14, 0.8, WHITE)

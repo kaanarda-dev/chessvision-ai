@@ -5,6 +5,7 @@ from dataclasses import replace
 from time import perf_counter
 
 from chessvision.live.view import message_line
+from chessvision.tracking.tracker import Tracking
 
 from .analysis_result import AnalysisResult
 from .analysis_service import AnalysisService
@@ -31,6 +32,7 @@ class EnginePanel:
         self.settings: EngineSettings = service.settings
         self.ui = EngineUi(limits=self.settings.limits())
         self.visible = False
+        self.reading = None, (), ""  # Unconfirmed board, doubts and reason.
         self._asked: tuple | None = None  # Position and limits of the last request.
         self._shown: tuple | None = None  # Position of the last picture.
         self._time = perf_counter()
@@ -73,6 +75,9 @@ class EnginePanel:
             position = self.position(snap, review)
         except NoPosition as exc:
             reason = str(exc)
+            if snap.state is Tracking.WAITING_FOR_STABILITY and not ui.use_import:
+                more = [t for t in (self.reading[2], snap.assist) if t]
+                reason = ". ".join(more) or reason
         shown = position.key if position else None
         if shown != self._shown:
             self._shown = shown
@@ -312,6 +317,7 @@ class EnginePanel:
         return Scene(
             snap, ui, self.service.status, position, result, reason, placement, last,
             orientation, (len(cache), cache.hits, cache.misses, cache.hit_rate),
+            self.reading,
         )  # fmt: skip
 
     def compose(self, canvas, page, snap, review, orientation, message, color) -> list:

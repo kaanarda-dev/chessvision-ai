@@ -7,6 +7,7 @@ import numpy as np
 from chessvision.detection.models import Box
 
 from .models import SquarePrediction, State
+from .overlay import Evidence
 
 
 @dataclass(frozen=True, eq=False)
@@ -31,6 +32,7 @@ class BoardState:
     recognition_confidence: float | None = None
     kind: str = "softmax"
     warnings: tuple[str, ...] = ()
+    evidence: Evidence | None = None  # Of a doubtful reading. Never confirmed.
     message: str = ""
     inferred: bool = False
     detected_now: bool = False

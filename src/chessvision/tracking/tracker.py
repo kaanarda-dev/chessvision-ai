@@ -17,17 +17,18 @@ from chessvision.live.models import State as Visual
 
 from . import pgn_exporter
 from .board_converter import difference, names, signature_of, turned
-from .events import Decision, Event, Kind, Observation, Option
+from .events import Candidate, Decision, Event, Kind, Observation, Option, Partial
 from .fen_manager import (
     STANDARD,
     FenError,
     Position,
     from_placement,
+    hypotheses,
     parse,
     supply,
 )
-from .game_state import RECOVERED, SEEN, GameTree, Node
-from .move_detector import Match, Trace, detect
+from .game_state import ASSISTED, RECOVERED, SEEN, GameTree, Node
+from .move_detector import Match, Trace, after, detect
 from .recovery import Budget, branches, two_plies
 from .settings import TrackingSettings
 
@@ -100,6 +101,9 @@ class Snapshot:
     games: int
     variations: int
     start: str | None = None  # Complete FEN before the first row, if known.
+    unclear: tuple[str, ...] = ()  # Doubtful squares of the present board.
+    assist: str = ""  # Why a doubtful board was not explained.
+    supported: bool = False  # The doubtful board still fits the game.
 
     @property
     def position(self) -> Position | None:
@@ -116,6 +120,7 @@ class Tracker:
         self.visual = Visual.PAUSED
         self.seen: Observation | None = None
         self.last_id, self.last_time, self.now = -1, float("-inf"), 0.0
+        self.partial: Partial | None = None  # A doubtful board on screen now.
         self.reset()
 
     def reset(self) -> None:
@@ -128,7 +133,7 @@ class Tracker:
         self.sync = Sync.NONE
         self.options: tuple[Option, ...] = ()
         self._since = self._moved = float("-inf")
-        self.hint = ""
+        self.hint = self.note = ""
         self.events: deque[Event] = deque(maxlen=500)
         self.decisions: deque[Decision] = deque(maxlen=200)
         self.log: deque[Observation] = deque(maxlen=LOG)
@@ -219,10 +224,12 @@ class Tracker:
 
     # Input from the recognizer.
 
-    def look(self, visual: Visual, now: float) -> None:
+    def look(self, visual: Visual, now: float, partial: Partial | None = None) -> None:
         """Latest visual state. It never changes the game."""
         self.now = max(self.now, now)
-        self.visual = visual
+        self.visual, self.partial = visual, partial
+        if partial is None:
+            self.note = ""
         self.tick(now)
 
     def tick(self, now: float) -> None:
@@ -247,6 +254,117 @@ class Tracker:
             return None
         self.log.append(observation)
         return self._judge(observation)
+
+    def _fits(self, placement: str) -> bool:
+        """Nothing that was read with a high score speaks against it."""
+        part = self.partial
+        return not part.sure & difference(
+            signature_of(part.placement), signature_of(placement)
+        )
+
+    @property
+    def supported(self) -> bool:
+        """The doubtful board on screen still shows the current position."""
+        part = self.partial
+        return (
+            part is not None
+            and self.current is not None
+            and self.sync is Sync.SYNCED
+            and (64 - part.visible.bit_count()) <= self.settings.max_hidden
+            and self._fits(self.tree[self.current].position.placement)
+        )
+
+    def assist(self, part: Partial) -> Decision | None:
+        """Explain a doubtful board that rested, for example below a badge.
+
+        A legal move is accepted only if all squares it changes are visible, no
+        square read with a high score speaks against it, and no other legal move
+        or known position passes the same test. No engine is involved.
+        """
+        if part.id <= self.last_id or part.time < self.last_time:
+            self.counts["old readings ignored"] += 1
+            return None
+        self.now = max(self.now, part.time)
+        self.partial, self.note = part, ""
+        self.counts["doubtful readings"] += 1
+        if self.current is None or not self.settings.assist:
+            return None
+        hidden = 64 - part.visible.bit_count()
+        if hidden > self.settings.max_hidden:
+            self.note = f"Board partially obstructed, {hidden} squares are unclear."
+            return None
+        node = self.tree[self.current]
+        if self._fits(node.position.placement):
+            if self.sync is not Sync.SYNCED:
+                self._arrive(node.id)
+                self._tell(Kind.SYNCED, "the visible squares fit the game", part.id)
+            return None
+        start, trace = self.clock(), Trace()
+        base, raw = signature_of(node.position.placement), signature_of(part.placement)
+        trace.changed = difference(base, raw)
+        found: set[str] = set()
+        seen: set[str] = set()
+
+        def consider(name: str, placement: str, target) -> None:
+            changed, against = difference(base, target), difference(raw, target)
+            reason = ""
+            if wrong := against & part.sure:
+                reason = "differs on " + " ".join(names(wrong))
+            elif changed & ~part.visible:
+                reason = "not visible: " + " ".join(names(changed & ~part.visible))
+            else:
+                found.add(placement)
+            trace.candidates.append(Candidate(name, reason))
+
+        for board in hypotheses(node.position):
+            for move in board.legal_moves:
+                if move.uci() in seen:
+                    continue
+                seen.add(move.uci())
+                trace.tried += 1
+                target = after(board, move)
+                copy = board.copy(stack=False)
+                copy.push(move)
+                consider(move.uci(), copy.board_fen(), target)
+        for other in sorted(self.tree.tree_of(node.id) - {node.id}):
+            placement = self.tree[other].position.placement
+            if placement not in found:
+                consider(f"to {self.name(other)}", placement, signature_of(placement))
+        trace.candidates.sort(key=lambda c: bool(c.reason))
+        if len(found) == 1:
+            self.last_id, self.last_time = part.id, part.time
+            seen_as = Observation(
+                part.id, part.time, found.pop(), part.confidence, part.unclear, True
+            )
+            self.seen = seen_as
+            self.log.append(seen_as)
+            return self._judge(seen_as)
+        covered = sum(c.reason.startswith("not visible") for c in trace.candidates)
+        if covered:
+            what = "Multiple legal candidates" if covered > 1 else "One legal candidate"
+            self.note = f"{what}, but the squares of the move are covered."
+        else:
+            self.note = "No single legal move fits the visible squares."
+        decision = Decision(
+            Observation(
+                part.id, part.time, part.placement, part.confidence, part.unclear
+            ),
+            node.position.describe(),
+            names(trace.changed),
+            tuple(trace.candidates),
+            "doubtful board",
+            "unconfirmed",
+            (),
+            self.note,
+            (),
+            (),
+            None,
+            self.sync.value,
+            trace.tried,
+            1000 * (self.clock() - start),
+        )
+        self.decisions.append(decision)
+        return decision
 
     # Decisions.
 
@@ -369,13 +487,18 @@ class Tracker:
 
     def _move(self, seen: Observation, match: Match, also: tuple[str, ...]):
         old = self.tree.child(self.current, match.move.uci())
-        node = self.tree.add_move(self.current, match, seen.time, seen.id, SEEN)
+        origin = ASSISTED if seen.assisted else SEEN
+        node = self.tree.add_move(self.current, match, seen.time, seen.id, origin)
         self._arrive(node)
         self._moved = self.now
-        self._tell(Kind.MOVE if old is None else Kind.FORWARD, match.san, seen.id)
+        kind = Kind.ASSISTED if seen.assisted else Kind.MOVE
+        self._tell(kind if old is None else Kind.FORWARD, match.san, seen.id)
         if also:
             self.hint = f"The same pieces were also seen before: {also[0]}."
         reason = "Exactly one legal move gives this board"
+        if seen.assisted:
+            unclear = " ".join(seen.unclear)
+            reason = f"Only one legal move fits all visible squares. Unclear: {unclear}"
         return "one move", "accepted", reason, (match.move.uci(),), also
 
     def _jump(self, seen, node: int, kind: Kind, reason: str, also):
@@ -439,8 +562,17 @@ class Tracker:
         number = "?" if record.number is None else record.number
         return f"{number}{'.' if record.side == 'white' else '...'} {record.san}"
 
-    def _outcome(self, position: Position) -> str | None:
+    def _repeated(self, node: Node) -> int:
+        """How often this position is known to have occurred on the way here."""
+        if node.position.full_fen is None:
+            return 1
+        path = [self.tree[n].position.full_fen for n in self.tree.path(node.id)]
+        keys = [" ".join(f.split()[:4]) for f in path if f is not None]
+        return keys.count(keys[-1])
+
+    def _outcome(self, node: Node) -> str | None:
         """Only results that follow from what is known for certain."""
+        position = node.position
         if {"turn", "en_passant"} & position.unknown:
             return None
         board = position.board()
@@ -450,6 +582,10 @@ class Tracker:
             return "1/2-1/2 stalemate"
         if board.is_insufficient_material():
             return "1/2-1/2 insufficient material"
+        if "halfmove" not in position.unknown and board.is_seventyfive_moves():
+            return "1/2-1/2 75 moves without progress"
+        if self._repeated(node) >= 5:
+            return "1/2-1/2 fivefold repetition"
         return None
 
     def state(self, outcome: str | None = None) -> Tracking:
@@ -463,7 +599,9 @@ class Tracker:
             return Tracking.AMBIGUOUS
         if self.sync is Sync.LOST:
             return Tracking.DESYNCHRONIZED
-        if self.visual is not Visual.STABLE:
+        if outcome and self.sync is Sync.SYNCED:
+            return Tracking.GAME_OVER  # A result badge must not undo the result.
+        if self.visual is not Visual.STABLE and not self.supported:
             return Tracking.WAITING_FOR_STABILITY
         if not game:
             if self.seen:
@@ -471,8 +609,6 @@ class Tracker:
             return Tracking.UNINITIALIZED
         if self.sync is Sync.PENDING:
             return Tracking.RECOVERING
-        if outcome:
-            return Tracking.GAME_OVER
         if 1000 * (self.now - self._moved) < self.settings.moved_ms:
             return Tracking.MOVE_DETECTED
         return Tracking.TRACKING
@@ -508,7 +644,7 @@ class Tracker:
             turn = {"w": "white", "b": "black", None: None}[node.position.field("turn")]
             board = node.position.board()
             check = turn is not None and board.is_check()
-            outcome = self._outcome(node.position)
+            outcome = self._outcome(node)
             if self.seen:
                 a = signature_of(node.position.placement)
                 differs = names(difference(a, signature_of(self.seen.placement)))
@@ -536,6 +672,9 @@ class Tracker:
             sum(n.parent is None for n in self.tree.nodes),
             branching,
             None if root is None else self.tree[root].position.full_fen,
+            () if self.partial is None else self.partial.unclear,
+            self.note,
+            self.supported,
         )
 
 

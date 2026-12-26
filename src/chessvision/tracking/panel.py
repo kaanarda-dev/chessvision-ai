@@ -21,6 +21,7 @@ from .view import (
     page_keys,
     page_sessions,
     page_tracking,
+    reading,
 )
 
 AGAIN = 2.5  # Seconds for the second press of a key that needs two.
@@ -297,6 +298,12 @@ class TrackingPanel:
         elif self.ui.page in (1, 2, 5, 6):
             self._browse(1 if down else -1)
 
+    def diagnosis(self, state) -> dict:
+        """The game side of a requested diagnostic snapshot."""
+        from .diagnosis import describe
+
+        return describe(self.service.snapshot, state, self.service.settings)
+
     def close(self) -> None:
         """Keep moves that were not saved yet. Pictures are never stored."""
 
@@ -328,6 +335,7 @@ class TrackingPanel:
         draw_header(canvas, view, where, replay)
         hits = draw_tabs(canvas, ui.page, snap, self.pages)
         if ui.page >= len(PAGES):
+            self.engine.reading = reading(view, orientation)
             hits += self.engine.compose(
                 canvas, ui.page - len(PAGES), snap, ui.review, orientation,
                 message, color,

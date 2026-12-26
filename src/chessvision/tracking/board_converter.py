@@ -72,6 +72,14 @@ def difference(a: Signature, b: Signature) -> int:
     return out
 
 
+def visible_squares(flags, orientation: str) -> int:
+    """Bitboard of 64 flags in visual order."""
+    out = 0
+    for index in np.flatnonzero(flags):
+        out |= 1 << square_at(int(index), orientation)
+    return out
+
+
 def names(squares: int) -> tuple[str, ...]:
     return tuple(chess.square_name(s) for s in chess.scan_forward(squares))
 

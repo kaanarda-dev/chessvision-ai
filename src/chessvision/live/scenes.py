@@ -17,6 +17,37 @@ CHECK = (70, 70, 230)  # BGR of a red warning square.
 
 
 @dataclass(frozen=True)
+class Badge:
+    """An original overlay shape. Center and radius are in squares."""
+
+    col: float
+    row: float
+    radius: float = 0.2
+    color: tuple[int, int, int] = (60, 50, 215)  # BGR
+    shape: str = "disc"  # disc, crown, box or ring
+
+    def draw(self, image: np.ndarray) -> None:
+        unit = image.shape[1] / 8
+        x, y, r = (round(v * unit) for v in (self.col, self.row, self.radius))
+        line = max(1, r // 5)
+        if self.shape == "ring":
+            cv2.circle(image, (x, y), r, self.color, max(2, r // 4), cv2.LINE_AA)
+            return
+        if self.shape == "box":
+            cv2.rectangle(image, (x - r, y - r), (x + r, y + r), self.color, -1)
+        else:
+            cv2.circle(image, (x, y), r, self.color, -1, cv2.LINE_AA)
+        h = r // 2
+        if self.shape == "crown":
+            points = [(-h, h), (-h, -h), (-h // 2, 0), (0, -h), (h // 2, 0), (h, -h)]
+            points = np.array([*points, (h, h)]) + (x, y)
+            cv2.fillPoly(image, [points.astype(np.int32)], (255,) * 3, cv2.LINE_AA)
+        else:
+            cv2.line(image, (x - h, y - h), (x + h, y + h), (255,) * 3, line)
+            cv2.line(image, (x - h, y + h), (x + h, y - h), (255,) * 3, line)
+
+
+@dataclass(frozen=True)
 class Scene:
     """One picture of a board inside a larger window."""
 
@@ -32,6 +63,7 @@ class Scene:
     cursor: tuple[float, float] | None = None
     dots: tuple[str, ...] = ()
     cover: tuple[float, float, float, float] | None = None  # x, y, w, h in squares
+    badges: tuple["Badge", ...] = ()
     board: bool = True
     zoom: str | None = None  # Interpolation from a 744 px board, None is native.
     seed: int = 1
@@ -152,6 +184,8 @@ class Painter:
             x, y, w, h = (round(v * size / 8) for v in scene.cover)
             cv2.rectangle(out, (x, y), (x + w, y + h), (52, 58, 64), -1)
             cv2.putText(out, "Message", (x + 12, y + 28), 0, 0.6, (220,) * 3, 1)
+        for badge in scene.badges:
+            badge.draw(out)
         if scene.cursor:
             points = CURSOR * max(1.0, size / 640) + np.array(scene.cursor) * size / 8
             points = points.round().astype(np.int32)

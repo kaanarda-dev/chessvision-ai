@@ -8,6 +8,7 @@ from .fen_manager import Position, advance, hypotheses
 from .move_detector import Match, describe
 
 SEEN, RECOVERED, IMPORTED = "seen", "recovered", "imported"
+ASSISTED = "assisted"  # Seen with doubts, only one legal move fits.
 
 
 @dataclass(frozen=True)
@@ -25,7 +26,7 @@ class MoveRecord:
     fen_after: str
     time: float | None
     observation: int | None
-    origin: str  # seen, recovered or imported.
+    origin: str  # seen, assisted, recovered or imported.
     shown: bool  # Whether the resulting board was on screen itself.
     validated: bool = True  # Only legal moves can be created.
 

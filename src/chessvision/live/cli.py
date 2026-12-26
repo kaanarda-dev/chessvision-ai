@@ -39,6 +39,12 @@ def parser() -> argparse.ArgumentParser:
         choices=KINDS,
         help="Measure on drawn boards and store a local report",
     )
+    mode.add_argument(
+        "--diagnose",
+        type=Path,
+        metavar="FOLDER",
+        help="Repeat a failure saved with S, print the reasons as JSON",
+    )
     p.add_argument(
         "--no-tracking", action="store_true", help="Recognition only, without a game"
     )
@@ -96,6 +102,19 @@ def _run(args) -> int:
     def load(backend, device):
         return load_engine(backend, device, run=args.experiment)
 
+    if args.diagnose:
+        from chessvision.tracking.diagnosis import repeat
+        from chessvision.tracking.settings import load_settings as rules
+
+        engine = load(settings.backend, settings.device)
+        try:
+            report = repeat(
+                args.diagnose, engine, settings, detection, rules(args.config)
+            )
+        finally:
+            engine.close()
+        print(json.dumps(report, indent=2))
+        return 0
     home = default_root().parent
     if args.evaluate:
         from .evaluation import evaluate

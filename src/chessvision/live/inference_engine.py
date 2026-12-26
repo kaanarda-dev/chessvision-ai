@@ -52,6 +52,8 @@ def from_probabilities(p, preprocess_ms=0.0, inference_ms=0.0) -> Inference:
         "softmax",
         preprocess_ms,
         inference_ms,
+        order[:, :3],
+        np.take_along_axis(p, order[:, :3], 1),
     )
 
 
@@ -136,6 +138,8 @@ class TemplateEngine:
             "separation",
             0.0,
             1000 * (perf_counter() - start),
+            order[:, :3],
+            np.take_along_axis(table, order[:, :3], 1),
         )
 
     def gpu_memory_mib(self) -> None:

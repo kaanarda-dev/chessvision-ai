@@ -655,7 +655,13 @@ def test_snapshot_only_on_request(world, tmp_path):
         app.key(ord("s"))
         (folder,) = (tmp_path / "saved").iterdir()
         names = {p.name for p in folder.iterdir()}
-        assert names == {"window.png", "frame.png", "state.json"}
+        assert names == {
+            "window.png",
+            "board.png",
+            "squares",
+            "frame.png",
+            "state.json",
+        }
         saved = json.loads((folder / "state.json").read_text())
         assert saved["state"] == "STABLE" and len(saved["squares"]) == 64
         app._mouse(cv2.EVENT_LBUTTONDOWN, 672 + 4 * 55 + 5, 92 + 4 * 55 + 5, 0, None)

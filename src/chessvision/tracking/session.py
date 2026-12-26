@@ -88,7 +88,8 @@ def restore(tracker: Tracker, data: dict) -> None:
         for row in data["events"]:
             fresh.events.append(Event(**row | dict(kind=Kind(row["kind"]))))
         for row in data["observations"]:
-            fresh.log.append(Observation(**row))
+            unclear = tuple(row.get("unclear", ()))
+            fresh.log.append(Observation(**row | dict(unclear=unclear)))
         fresh.counts.update(data["counts"])
     except (KeyError, TypeError, IndexError, AttributeError) as exc:
         raise ValueError(f"Not a valid session: {exc!r}") from exc

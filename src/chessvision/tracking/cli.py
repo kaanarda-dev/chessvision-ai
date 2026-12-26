@@ -23,7 +23,7 @@ def parser() -> argparse.ArgumentParser:
     source.add_argument("--demo", help="One built-in story by name. Default: all")
     one.add_argument("--json", action="store_true", help="Print instead of a window")
     two = sub.add_parser("evaluate", help="Measure and store a local report")
-    two.add_argument("kind", choices=("stress", "drawn", "overhead"))
+    two.add_argument("kind", choices=("stress", "drawn", "overhead", "overlays"))
     two.add_argument("--games", type=int)
     two.add_argument("--seed", type=int)
     two.add_argument("--backend", choices=("specialist", "template"))
@@ -64,7 +64,7 @@ def _evaluate(args) -> dict:
     from chessvision.live.scenes import Painter
     from chessvision.specialist.store import Store
 
-    from .evaluation import drawn, overhead
+    from .evaluation import drawn, overhead, overlays
 
     settings, detection = load_settings(), DetectionConfig()
     painter = Painter.from_theme(Store())
@@ -75,7 +75,8 @@ def _evaluate(args) -> dict:
     else:
         engine = load_engine(backend, device)
         try:
-            result = drawn(engine, painter, settings, detection, **extra)
+            measure = overlays if args.kind == "overlays" else drawn
+            result = measure(engine, painter, settings, detection, **extra)
         finally:
             engine.close()
     return dict(

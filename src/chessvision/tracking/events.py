@@ -8,6 +8,7 @@ class Kind(StrEnum):
     GAME_STARTED = "game started"
     MOVE = "move"
     RECOVERED = "recovered move"
+    ASSISTED = "assisted move"
     FORWARD = "forward"
     UNDO = "undo"
     JUMP = "jump"
@@ -38,6 +39,25 @@ class Observation:
     id: int
     time: float
     placement: str
+    confidence: float | None = None
+    unclear: tuple[str, ...] = ()  # Squares that were not read without doubt.
+    assisted: bool = False  # Completed by the only legal move that fits.
+
+
+@dataclass(frozen=True)
+class Partial:
+    """A doubtful reading that rested. Bitboards use the squares of chess.
+
+    placement is the unchanged reading. visible squares passed all checks, sure
+    squares were at least read with a high score.
+    """
+
+    id: int
+    time: float
+    placement: str
+    visible: int
+    sure: int
+    unclear: tuple[str, ...] = ()
     confidence: float | None = None
 
 
