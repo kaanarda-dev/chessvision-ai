@@ -37,6 +37,8 @@ TITLE = "ChessVision AI - Specialist Dataset Studio"
 WIDTH, HEIGHT = 1240, 780
 VIEW = (12, 44, 700, 660)
 RIGHT = 730
+# A few warnings can be false alarms. More mean another position.
+MOST_FLAGS = 3
 YELLOW, RED = (60, 210, 250), (80, 80, 240)
 KEYS = {
     13: "enter",
@@ -283,6 +285,11 @@ class Studio:
         self.ready()
         if self.reviewed != 3:
             raise ValueError("Review the labels with V before accepting")
+        if len(self.flags) > MOST_FLAGS:
+            raise ValueError(
+                f"{len(self.flags)} red squares: picture and position differ. "
+                "Use T or F to choose the position in the picture"
+            )
         planned = self.planned
         if planned and planned["position_id"] != digest(self.board.board_fen()):
             planned = None

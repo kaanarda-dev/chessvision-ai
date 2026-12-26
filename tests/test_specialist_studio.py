@@ -131,6 +131,9 @@ def test_warnings_need_a_second_confirmation(studio):
     assert "still open" in press(studio, "v") and studio.reviewed == 2
     press(studio, "v")
     assert studio.reviewed == 3
+    # Confirming cannot turn another position into a valid board.
+    assert "picture and position differ" in press(studio, "enter")
+    assert studio.store.boards() == [] and studio.image is not None
 
 
 def test_label_correction_changes_the_fen(studio):
