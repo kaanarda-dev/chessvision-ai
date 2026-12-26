@@ -29,6 +29,11 @@ def parser():
     mode.add_argument("--status", action="store_true", help="Show runs")
     mode.add_argument("--compare", action="store_true", help="Write comparison tables")
     mode.add_argument("--report", action="store_true", help="Write figures and report")
+    mode.add_argument(
+        "--final-test",
+        choices=KEYS,
+        help="Measure the selected model once on the reserved test split",
+    )
     p.add_argument("--run", metavar="RUN_ID", help="Run to report (default: latest)")
     p.add_argument("--device", choices=("auto", "cuda", "cpu"))
     p.add_argument("--epochs", type=int, help="Also sets the cosine period")
@@ -90,6 +95,23 @@ def execute(args) -> int:
             print(report(run))
         else:
             print(comparison_table(compare(run)["rows"]))
+        return 0
+    if args.final_test:
+        from .final_test import FOLDER, run_final_test
+
+        if not args.run:
+            raise ValueError("Name the run explicitly with --run")
+        run = find_run(root, args.run)
+        result, new = run_final_test(run, args.final_test, args.device or "auto")
+        if not new:
+            print("Bu çalışmanın test ölçümü daha önce yapıldı, yinelenmedi.")
+        scores = result["scores"]
+        print(
+            f"Test: {scores['samples']} kare, {result['errors']} hata, "
+            f"doğruluk {scores['accuracy']:.4f}, makro F1 {scores['macro_f1']:.5f}, "
+            f"kayıp {result['loss']:.6f}"
+        )
+        print(run / FOLDER / "report.md")
         return 0
     from .runner import create_run, run_planned
 

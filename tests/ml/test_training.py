@@ -2,6 +2,7 @@ import csv
 import io as io_module
 import json
 import os
+import shutil
 import time
 from copy import deepcopy
 from dataclasses import replace
@@ -18,7 +19,7 @@ from chessvision.ml.core.configuration import MLConfig, TrainingConfig, load_ml_
 from chessvision.ml.data.torch_dataset import open_split
 from chessvision.ml.models.registry import build_model
 from chessvision.ml.training import experiment as ex
-from chessvision.ml.training import runner
+from chessvision.ml.training import final_test, runner
 from chessvision.ml.training.analysis import (
     collect,
     error_groups,
@@ -524,8 +525,6 @@ def test_report_files(finished):
 
 
 def test_incomparable_runs_are_rejected(finished, tmp_path):
-    import shutil
-
     copy = tmp_path / finished.name
     shutil.copytree(finished, copy)
     path = copy / "B_light/history.json"
@@ -632,3 +631,65 @@ def test_gpu_samples_are_summarized_and_cleared(monkeypatch):
     assert sampler.take()["gpu_util_percent"] is None
     sampler.close()
     assert ended == [1]
+
+
+# Final test. Only the disposable fixture is opened here, never the pilot.
+
+
+def test_final_test_runs_once_with_the_selected_model(
+    squares, finished, tmp_path, monkeypatch, capsys
+):
+    root = tmp_path / "runs"
+    run = root / finished.name
+    shutil.copytree(finished, run)
+    chosen = collect(run)["candidate"]
+    other = "A" if chosen != "A" else "B"
+    base = ("--output", str(root), "--device", "cpu")
+    assert main(["--final-test", chosen, *base]) == 1
+    assert main(["--final-test", other, "--run", run.name, *base]) == 1
+    assert "selection rule chose" in capsys.readouterr().err
+    assert not (run / "final_test").exists()
+
+    assert main(["--final-test", chosen, "--run", run.name, *base]) == 0
+    folder = run / "final_test"
+    result = io.read(folder / "result.json")
+    with (folder / "test_predictions.csv").open(encoding="utf8") as stream:
+        rows = list(csv.DictReader(stream))
+    assert len(rows) == 13 and all(r["path"].startswith("test/") for r in rows)
+    assert result["errors"] == sum(r["correct"] == "0" for r in rows)
+    assert io.read(folder / "protocol.json")["experiment"] == chosen
+    assert len(list((folder / "plots").glob("*.png"))) == 2
+    assert "gerçek ekran başarısı değildir" in (folder / "report.md").read_text("utf8")
+
+    monkeypatch.setattr(
+        final_test, "open_split", lambda *a, **k: pytest.fail("opened twice")
+    )
+    capsys.readouterr()
+    assert main(["--final-test", chosen, "--run", run.name, *base]) == 0
+    assert "yinelenmedi" in capsys.readouterr().out
+
+
+def test_final_test_rejects_incomplete_or_changed_models(finished, tmp_path):
+    run = tmp_path / finished.name
+    shutil.copytree(finished, run)
+    chosen = collect(run)["candidate"]
+    folder = run / ex.EXPERIMENTS[chosen].folder
+    metrics = io.read(folder / "metrics.json")
+    metrics["best"]["model_fingerprint"] = "0"
+    io.write(folder / "metrics.json", metrics)
+    with pytest.raises(ValueError, match="not the model"):
+        final_test.run_final_test(run, chosen, "cpu")
+    ex.write_status(folder, "interrupted", 2)
+    with pytest.raises(ValueError, match="Finish every"):
+        final_test.run_final_test(run, chosen, "cpu")
+    assert not (run / "final_test").exists()
+
+
+def test_wilson_interval():
+    low, high = final_test.wilson(90, 100)
+    assert (low, high) == (
+        pytest.approx(0.8256, abs=1e-4),
+        pytest.approx(0.9448, abs=1e-4),
+    )
+    low, high = final_test.wilson(975, 975)
+    assert low == pytest.approx(0.99608, abs=1e-5) and high == 1

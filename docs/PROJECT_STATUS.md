@@ -1,12 +1,13 @@
 # Proje durumu
 
-Son güncelleme: 26 Aralık 2026 · Sürüm 0.7.0 · Faz 7 tamamlandı
+Son güncelleme: 26 Aralık 2026 · Sürüm 0.7.0 · Faz 8.1 tamamlandı
 
 ## Şu an
 
 - ChessVisionNetV1 üç artırma profiliyle eğitildi. Üç model de 975 **sentetik doğrulama** karesinin tamamını doğru bildi.
 - Bu tavan etkisidir, profiller sıralanamadı. Ön aday: Deney C (STANDARD), epoch 28.
-- Test bölümü açılmadı. Gerçek ekran görüntüsü başarısı ölçülmedi.
+- C, ayrılmış 975 **sentetik test** karesinde de 0 hata yaptı. Bölüm bir kez açıldı, yeni model için bağımsız sayılmaz.
+- Gerçek ekran görüntüsü başarısı ölçülmedi.
 - Çalışma: `%LOCALAPPDATA%\ChessVision\experiments\phase7_20261226_131019_5491ee`. Aday dosya `C_standard\best.pt`.
 
 ## Fazlar
@@ -21,13 +22,15 @@ Son güncelleme: 26 Aralık 2026 · Sürüm 0.7.0 · Faz 7 tamamlandı
 | 5 Artırma | Tamamlandı | [Rapor](faz_5_raporu.md) |
 | 6 CNN | Tamamlandı | [Rapor](faz_6_raporu.md) |
 | 7 Eğitim | Tamamlandı | [Rapor](faz_7_raporu.md) |
-| 8–15 | Başlanmadı | [Yol haritası](ROADMAP.md) |
+| 8.1 Bağımsız test | Tamamlandı | [Rapor](faz_8_1_raporu.md) |
+| 8.2–15 | Başlanmadı | [Yol haritası](ROADMAP.md) |
 
-## Faz 8 başlamadan karar bekleyenler
+## Faz 8'de karar bekleyenler
 
-1. Test bölümü yalnızca C modeliyle bir kez ölçülecek mi? (Öneri: evet)
-2. Görülmemiş taş stili ve tema için yeni bir veri sürümü üretilecek mi? Artırma sorusu ancak orada yanıtlanabilir.
-3. İzinli gerçek kareler nasıl toplanıp elle doğrulanacak?
+Faz 8 üç alt faza ayrıldı: 8.1 bağımsız test, 8.2 görülmemiş stil, 8.3 gerçek görüntü. Tanımlar [yol haritasındadır](ROADMAP.md).
+
+1. **8.2:** Yeni taş tasarımları gerekiyor. Eğitim mevcut beş stilin hepsini gördü.
+2. **8.3:** İzinli gerçek görüntülerin kaynağı belirlenecek.
 
 ## Bilinen sorunlar
 

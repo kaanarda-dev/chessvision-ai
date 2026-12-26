@@ -36,6 +36,10 @@ Başlangıç ağırlıkları (`63ad5a795128…`), veri imzası, normalizasyon, �
 
 Ham pikselde en yakın eğitim karesi 975 doğrulama karesinin 662'sini doğru bilir (%67,90). İki bölüm aynı 10 temayı ve 5 taş stilini paylaşır.
 
+## Faz 8.1 bağımsız test
+
+Seçilen C modeli test bölümünde bir kez ölçüldü: 975 sentetik karede 0 hata, makro F1 1,00000, kayıp 0,000169. A ve B ölçülmedi. Ayrıntı: [Faz 8.1 raporu](faz_8_1_raporu.md).
+
 ## Hipotezler (sınanmadı)
 
 | Hipotez | Nasıl sınanır? |
@@ -47,6 +51,6 @@ Ham pikselde en yakın eğitim karesi 975 doğrulama karesinin 662'sini doğru b
 
 ## Karar kuralları
 
-- Test bölümü Faz 8'de, yalnızca seçilen modelle bir kez ölçülür.
+- Pilotun test bölümü Faz 8.1'de kullanıldı. Yeni bir model için bağımsız test sayılmaz.
 - Sınıf başına 75 örnekte bir hata recall'u 1,33 puan değiştirir. Küçük farklar için en az üç tohum gerekir.
 - Artırma ayarı sessizce değiştirilmez.

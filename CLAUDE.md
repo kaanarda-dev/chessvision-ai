@@ -2,7 +2,7 @@
 
 Dijital satranç tahtasını ekran görüntüsünden anlayan masaüstü uygulaması. Hedef: tahtayı bul, 64 kareyi çıkar, kendi CNN'imizle taşları tanı, FEN üret, eğitsel analiz sun. İnsanlar arası maçlarda gizli yardım hedef dışıdır.
 
-- **Sürüm:** 0.7.0 · **Faz:** 7 tamamlandı, sırada Faz 8 (değerlendirme). Ön aday model C, epoch 28. Test bölümü **açılmadı**, gerçek ekran başarısı **ölçülmedi**.
+- **Sürüm:** 0.7.0 · **Faz:** 8.1 (bağımsız test) tamamlandı, sırada 8.2 (görülmemiş taş stili), sonra 8.3 (gerçek görüntü). Model C, epoch 28: sentetik testte 975/975. Gerçek ekran başarısı **ölçülmedi**.
 - **Güncel durum:** @docs/PROJECT_STATUS.md
 - Yol haritası: `docs/ROADMAP.md` · Deneyler: `docs/EXPERIMENTS.md` · Mimari: `docs/ARCHITECTURE.md`
 
@@ -48,7 +48,7 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 
 - `(piksel / 255 − mean) / std`, yalnızca o sürümün **eğitim** istatistikleriyle. Uygulayan tek yer `augmentation.loader.Normalizer`. İkinci kez uygulama.
 - Rastgele artırma yalnızca eğitimde. Doğrulama ve test deterministik.
-- Test bölümü model seçimi bitene kadar kapalı. `open_split(..., final_evaluation=True)` yalnızca son ölçüm içindir. Testlerde sentetik veri kullan.
+- Pilotun test bölümü 8.1'de C ile bir kez ölçüldü. Yeni model veya ayar seçmek için kullanma, yeniden açma. `open_split(..., final_evaluation=True)` yalnızca son ölçüm içindir. Testlerde sentetik veri kullan.
 - Veri imzası veya denetim hatasını atlatma, nedenini bul.
 - Sürüm yükseltirken `dataset_builder.COMPATIBLE` listesini, `pyproject.toml` ve `config.yaml` sürümünü birlikte güncelle, sonra `pip install --no-deps -e .` çalıştır.
 

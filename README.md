@@ -59,6 +59,7 @@ $ver = 'chessvision_v1_20261225_142200_pilot_8d25734c'
 & $py -m chessvision train --resume CALISMA_KIMLIGI
 & $py -m chessvision train --compare
 & $py -m chessvision train --report
+& $py -m chessvision train --final-test C --run CALISMA_KIMLIGI
 ```
 
 | Seçenek | Anlamı |
@@ -67,13 +68,14 @@ $ver = 'chessvision_v1_20261225_142200_pilot_8d25734c'
 | --all | Üç deneyi sırayla çalıştırır, sonunda raporu üretir |
 | --resume | Yarım kalan çalışmayı kayıtlı ayarlarıyla sürdürür. Ayar değişikliği kabul etmez, tamamlanan deneyi yinelemez |
 | --compare, --report | Tabloları veya bütün grafikleri yeniler. `--run` verilmezse son çalışma seçilir |
+| --final-test | Kuralın seçtiği modeli test bölümünde çalışma başına bir kez ölçer. Tekrarında kayıtlı sonucu gösterir |
 | --epochs | Kosinüs takviminin süresini de değiştirir |
 | --batch-size, --workers, --seed, --device, --config | `ml.yaml` değerini bu çalışma için değiştirir |
 | --output | Çalışmaların üst klasörü |
 
 `--all` ve `--experiment` her seferinde **yeni** bir çalışma oluşturur. Ctrl+C son tamamlanan epoch'u korur. Çıktılar proje OneDrive altındayken `%LOCALAPPDATA%\ChessVision\experiments` klasöründedir.
 
-**Ölçüm (26 Aralık 2026, tek tohum, sentetik doğrulama):** üç model de 975 karenin tamamını doğru bildi. Doğrulama kümesi profilleri ayıramadı. Kayba göre ön aday C'dir (STANDARD, epoch 28). Bu sonuç test veya gerçek ekran başarısı değildir.
+**Ölçüm (26 Aralık 2026, tek tohum, sentetik doğrulama):** üç model de 975 karenin tamamını doğru bildi. Doğrulama kümesi profilleri ayıramadı. Kayba göre ön aday C'dir (STANDARD, epoch 28). C daha sonra ayrılmış 975 sentetik test karesinde de hata yapmadı ([Faz 8.1 raporu](docs/faz_8_1_raporu.md)). Bunlar gerçek ekran başarısı değildir.
 
 ## Faz 6 · CNN ve PyTorch
 
@@ -480,6 +482,7 @@ src/chessvision/
     training/runner.py             Sıralı deneyler, seçim ve devam etme
     training/experiment.py         Çalışma klasörü, özetler ve süreç kilidi
     training/metrics.py            Karışıklık matrisi, F1 ve seçim kuralı
+    training/final_test.py         Test bölümünün tek seferlik ölçümü
     training/analysis.py           Hata grupları ve eşli karşılaştırma
     training/reporting.py          Türkçe grafikler ve karşılaştırma raporu
     training/monitoring.py         GPU, bellek ve ilerleme satırı
@@ -721,7 +724,9 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 | 5 | Veri artırma ve eğitim verisi hattı — 0.5.0 sürümünde uygulandı |
 | 6 | Evrişimli sinir ağı (CNN) mimarisi ve PyTorch — 0.6.0 sürümünde uygulandı |
 | 7 | Model eğitimi ve kontrollü deneyler — 0.7.0 sürümünde uygulandı |
-| 8 | Model değerlendirme |
+| 8.1 | Bağımsız test: ayrılmış 975 kare — uygulandı |
+| 8.2 | Görülmemiş taş stillerinde değerlendirme |
+| 8.3 | Gerçek satranç görüntülerinde değerlendirme |
 | 9 | Gerçek zamanlı taş sınıflandırması |
 | 10 | Konumun yeniden oluşturulması ve FEN üretimi |
 | 11 | Stockfish entegrasyonu |
