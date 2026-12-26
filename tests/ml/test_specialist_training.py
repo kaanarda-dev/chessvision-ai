@@ -20,11 +20,12 @@ from chessvision.ml.specialist import (  # noqa: E402
     benchmark,
     campaign,
     protocol,
+    reporting,
     selection,
     training,
 )
 from chessvision.ml.training.experiment import state_fingerprint  # noqa: E402
-from chessvision.specialist import cli, export  # noqa: E402
+from chessvision.specialist import cli, export, viewer  # noqa: E402
 from chessvision.specialist.positions import plan  # noqa: E402
 from chessvision.specialist.settings import Settings  # noqa: E402
 from chessvision.specialist.store import Store  # noqa: E402
@@ -354,3 +355,79 @@ def test_state_fingerprint_changes_with_training(trained):
             == (r["best"]["model_fingerprint"])
         )
     assert replace(PLAN, epochs=3).config("scratch", 1).training.t_max == 3
+
+
+@pytest.fixture(scope="module")
+def measured(world, trained):
+    store, _, _ = world
+    run, _ = trained
+    selection.freeze(run)
+    campaign.measure(run, store.root, device="cpu")
+    return run
+
+
+def test_report_needs_no_model(measured, monkeypatch):
+    monkeypatch.setattr(campaign, "reserved_boards", lambda p: 1 / 0)
+    monkeypatch.setattr(campaign, "networks", lambda *a: 1 / 0)
+    speed = {f"{n} cpu": dict(board=dict(median_ms=1.5)) for n in ("model_c",)}
+    io.write(measured / "benchmark.json", dict(methods=speed))
+    folder = reporting.report(measured)
+    text = (folder / "report.md").read_text(encoding="utf8")
+    assert "Model C (genel)" in text and "1,50 ms (CPU)" in text
+    assert "ölçülmedi" in text
+    charts = {p.name for p in (folder / "charts").glob("*.png")}
+    assert {
+        "training_curves.png",
+        "validation_curves.png",
+        "seed_comparison.png",
+        "method_comparison.png",
+        "class_recall.png",
+    } <= charts
+    assert len(list((folder / "boards").glob("*.png"))) == 2
+    assert (folder / "incorrect_model_c.png").is_file()
+    assert (folder / "comparison.csv").is_file() and (
+        folder / "per_board.csv"
+    ).is_file()
+    assert reporting.title("scratch_seed42") == "Sıfırdan eğitim, tohum 42"
+
+
+def test_report_before_the_campaign(trained, tmp_path):
+    run = tmp_path / trained[0].name
+    ignore = shutil.ignore_patterns("*.pt", "final", "report")
+    shutil.copytree(trained[0], run, ignore=ignore)
+    (run / "selection.json").unlink(missing_ok=True)
+    with pytest.raises(ValueError, match="not frozen"):
+        reporting.report(run)
+    assert (run / "report/charts/training_curves.png").is_file()
+
+
+def test_inspector_uses_stored_predictions(measured, monkeypatch, capsys):
+    view = viewer.Inspector(measured)
+    primary = campaign.cached(measured)["primary"]
+    assert view.name == primary and view.draw().shape == (760, 1330, 3)
+    seen = set()
+    for keys in ("", "v", "v", "v", "f", "b", "v", "v", "v", "b", "x", "n", "a", "m"):
+        for key in keys:
+            assert view.key(key)
+        seen.add(view.draw().tobytes())
+    assert len(seen) > 8
+    for number, name in enumerate(view.methods, 1):
+        view.key(str(number))
+        assert view.name == name
+        for _ in viewer.VIEWS:
+            view.key("v")
+            view.draw()
+    assert view.click(viewer.LEFT + 60, viewer.TOP + 60) and view.square == 9
+    assert not view.click(5, 5) and not view.key("q")
+    view.data["detected"] = np.array([False, False])
+    view.data[f"{view.name}_automatic"][:] = -1
+    view.key("b")
+    view.draw()
+    assert view.wrong(view.name).all()
+    opened = []
+    monkeypatch.setattr(viewer, "loop", lambda title, v: opened.append(title))
+    root = str(measured.parent.parent)
+    assert cli.main(["--root", root, "results", "--run", measured.name]) == 0
+    assert opened == [viewer.WINDOW]
+    assert cli.main(["--root", root, "report"]) == 0
+    assert "report" in capsys.readouterr().out

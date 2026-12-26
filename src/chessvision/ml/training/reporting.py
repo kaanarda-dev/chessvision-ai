@@ -186,7 +186,7 @@ def experiment_plots(item: dict) -> None:
     confusion_plots(np.array(best["confusion"]), title, best["epoch"], folder)
 
 
-def confusion_plots(matrix, title: str, epoch: int, folder: Path) -> None:
+def confusion_plots(matrix, title: str, epoch: int | None, folder: Path) -> None:
     rates = matrix / np.maximum(matrix.sum(1, keepdims=True), 1)
     for name, values, text in (
         ("confusion_matrix", matrix, lambda v: str(int(v))),
@@ -203,7 +203,8 @@ def confusion_plots(matrix, title: str, epoch: int, folder: Path) -> None:
         axis.set_xlabel("Tahmin edilen sınıf")
         axis.set_ylabel("Gerçek sınıf")
         kind = "satır oranı" if "normalized" in name else "örnek sayısı"
-        axis.set_title(f"{title}: karışıklık matrisi ({kind}), epoch {epoch}")
+        note = "" if epoch is None else f", epoch {epoch}"
+        axis.set_title(f"{title}: karışıklık matrisi ({kind}){note}")
         _save(figure, folder / f"{name}.png")
 
 
