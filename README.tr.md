@@ -1,10 +1,10 @@
-# ChessVision AI · 0.7.0
+# ChessVision AI · 0.8.0
 
 [English README](README.md)
 
-ChessVision AI, çevrimdışı satranç eğitimi ve izinli araştırmalar için görüntü yakalar, dijital satranç tahtasını bulur ve 64 kareye ayırır. Hedef, bütünüyle görünen ve kenarları görüntü eksenlerine paralel tahtalardır. CNN sentetik karelerle eğitildi. **Gerçek ekran görüntülerindeki taş tanıma başarısı ölçülmedi** ve model henüz canlı önizlemeye bağlı değildir.
+ChessVision AI, çevrimdışı satranç eğitimi ve izinli araştırmalar için görüntü yakalar, dijital satranç tahtasını bulur ve 64 kareye ayırır. Hedef, bütünüyle görünen ve kenarları görüntü eksenlerine paralel tahtalardır. CNN sentetik karelerle eğitildi. 15 gerçek ekran görüntüsünde en iyi model taşların %77'sini doğru bildi, uçtan uca bu oran %60'tır ve **hiçbir tahta eksiksiz okunamadı**. Model henüz canlı önizlemeye bağlı değildir.
 
-[Güncel durum](docs/PROJECT_STATUS.md) · [Mimari](docs/ARCHITECTURE.md) · [Deneyler](docs/EXPERIMENTS.md) · [Yol haritası](docs/ROADMAP.md) · [Faz 7 raporu](docs/faz_7_raporu.md)
+[Güncel durum](docs/PROJECT_STATUS.md) · [Mimari](docs/ARCHITECTURE.md) · [Deneyler](docs/EXPERIMENTS.md) · [Yol haritası](docs/ROADMAP.md) · [Faz 8.3 raporu](docs/faz_8_3_raporu.md)
 
 **Başlangıçta ekran yakalama, otomatik tespit ve ızgara kapalıdır.** D tespiti, I ızgarayı etkinleştirir. Boşluk tuşu yakalamayı başlatır. `--benchmark` gerçek yakalamayı hemen başlatır. `--benchmark-detection` ve `--benchmark-grid` yapay veriler kullanır. Uygulama ekran içeriğini ağ üzerinden göndermez. S özgün kareyi, K doğrulanmış tahtayı, E tahta ve hücre kümesini diske yazar. OneDrive gibi eşitleme yazılımları bu dosyaları yükleyebilir. Hassas kayıtlar için `screenshots.directory` ve `grid.directory` ayarlarını eşitlenmeyen klasörlere yönlendirin.
 
@@ -45,6 +45,25 @@ python -m chessvision --grayscale
 python -m chessvision --no-hud
 python -m chessvision --config .\config.yaml --monitor 1 --fps 30 --grayscale --no-hud
 ```
+
+## Faz 8.3 · Gerçek görüntü değerlendirmesi
+
+[Faz 8.3 raporu](docs/faz_8_3_raporu.md) · [Ders](docs/76_real_world_evaluation.md)
+
+Arşivler depoda yoktur. `gptistek.zip`, `taşlar.zip` ve `Backgrounds.zip` dosyalarını `%LOCALAPPDATA%\ChessVision\external_data` klasörüne koyun veya `--archives` ile klasör verin. Komutlar ekran yakalamaz, görüntüleri hiçbir yere göndermez.
+
+```powershell
+& $py -m chessvision evaluate real --import      # güvenli açma ve ilk kutu tahmini
+& $py -m chessvision evaluate real --annotate    # düzenleyici, kabul için dört köşe denetlenir
+& $py -m chessvision evaluate real --validate    # denetler ve dondurur
+& $py -m chessvision evaluate real --run         # referans kutu, uçtan uca ve kontrol
+& $py -m chessvision evaluate real --benchmark   # aşama süreleri
+& $py -m chessvision evaluate real --compare     # tablolar
+& $py -m chessvision evaluate real --report      # grafikler ve galeriler (yerel)
+& $py -m chessvision evaluate real --inspect     # Real World Evaluation penceresi
+```
+
+Denetleyici tuşları: N/A görüntü, 1–3 model, V görünüm, B referans veya otomatik kutu, G ızgara, F yalnız hatalılar, P işaretler, C güven, M üst veri, X sonraki hata, Q çıkış. `--dataset`, `--checkpoint`, `--device` ve `--output` seçenekleri de vardır.
 
 ## Faz 8.2 · Görülmemiş stil değerlendirmesi
 
@@ -325,7 +344,7 @@ $side = Read-Host 'Alttaki taraf (white veya black)'
 
 ## Faz 3 · Izgara ve kare inceleme
 
-Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.7.0 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
+Önceki sürümden geçerken mevcut sanal ortamda `python -m pip install -e ".[dev]"` komutunu tekrarlayın. Özel YAML dosyasında sürümü 0.8.0 yapın. Eksik `grid` ve `detection` bölümlerinde varsayılanlar kullanılır.
 
 ```powershell
 python -m chessvision --grid
@@ -459,7 +478,7 @@ Varsayılan dosya çalışma dizinindeki [config.yaml](config.yaml). `--config` 
 | Alan | Varsayılan | Açıklama |
 |---|---|---|
 | application.name | ChessVision AI | Pencere adının ön eki |
-| application.version | "0.7.0" | Kurulu paket sürümüyle aynı olmalı |
+| application.version | "0.8.0" | Kurulu paket sürümüyle aynı olmalı |
 | capture.monitor | 1 | Fiziksel monitör listesinde 1'den başlayan sıra |
 | capture.target_fps | 30 | 1–1000 arasında tam sayı, erişilebilir hız donanıma bağlı |
 | capture.mode | full | `full` veya `region` |
@@ -750,6 +769,11 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 73. [Tam tahta doğruluğu](docs/73_exact_board_accuracy.md)
 74. [Hata analizi](docs/74_error_analysis.md)
 75. [İstatistiksel belirsizlik](docs/75_statistical_uncertainty.md)
+76. [Gerçek görüntü değerlendirmesi](docs/76_real_world_evaluation.md)
+77. [Sentetikten gerçeğe fark](docs/77_synthetic_to_real_gap.md)
+78. [Referans etiketleme](docs/78_ground_truth_annotation.md)
+79. [Uçtan uca doğruluk](docs/79_end_to_end_accuracy.md)
+80. [Modelin hata çözümlemesi](docs/80_model_failure_analysis.md)
 
 ## Yol haritası
 
@@ -763,7 +787,8 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 | 7 | Model eğitimi ve kontrollü deneyler — 0.7.0 sürümünde uygulandı |
 | 8.1 | Bağımsız test: ayrılmış 975 kare — uygulandı |
 | 8.2 | Görülmemiş taş stillerinde değerlendirme — uygulandı |
-| 8.3 | Gerçek satranç görüntülerinde değerlendirme |
+| 8.3 | Gerçek satranç görüntülerinde değerlendirme — 0.8.0 sürümünde uygulandı |
+| 8.4 | Taş çizimi ve zemin çeşitliliğini artırma (önerildi) |
 | 9 | Gerçek zamanlı taş sınıflandırması |
 | 10 | Konumun yeniden oluşturulması ve FEN üretimi |
 | 11 | Stockfish entegrasyonu |

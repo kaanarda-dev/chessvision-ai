@@ -2,7 +2,7 @@
 
 Dijital satranç tahtasını ekran görüntüsünden anlayan masaüstü uygulaması. Hedef: tahtayı bul, 64 kareyi çıkar, kendi CNN'imizle taşları tanı, FEN üret, eğitsel analiz sun. İnsanlar arası maçlarda gizli yardım hedef dışıdır.
 
-- **Sürüm:** 0.7.0 · **Faz:** 8.2 (görülmemiş stil) tamamlandı, sırada 8.3 (gerçek görüntü). Model C, epoch 28: bilinen stillerde hatasız, yeni taş çizimlerinde dolu karelerin %82'si, tahtaların %20–22'si. Gerçek ekran başarısı **ölçülmedi**.
+- **Sürüm:** 0.8.0 · **Faz:** 8.3 (gerçek görüntü) tamamlandı, 8.4 (genelleme) önerildi, başlanmadı. Model C, epoch 28: sentetik bilinen stillerde hatasız, 15 gerçek tahtada taşların %77'si, uçtan uca %60'ı, **0 tam tahta**. Hepsi başlangıç konumu, genel oyun başarısı değildir.
 - **Güncel durum:** @docs/PROJECT_STATUS.md
 - Yol haritası: `docs/ROADMAP.md` · Deneyler: `docs/EXPERIMENTS.md` · Mimari: `docs/ARCHITECTURE.md`
 
@@ -25,6 +25,7 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -m chessvision model --help        # Faz 6
 & $py -m chessvision train --help        # Faz 7
 & $py -m chessvision evaluate styles --help  # Faz 8.2
+& $py -m chessvision evaluate real --help    # Faz 8.3
 & $py -m pytest -q                       # testler, GPU yoksa GPU testleri atlanır
 & $py -m ruff check . ; & $py -m ruff format --check . ; & $py -m pip check
 ```
@@ -52,6 +53,8 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 - Pilotun test bölümü 8.1'de C ile bir kez ölçüldü. Yeni model veya ayar seçmek için kullanma, yeniden açma. `open_split(..., final_evaluation=True)` yalnızca son ölçüm içindir. Testlerde sentetik veri kullan.
 - Yeni çizimler yalnızca `evaluation/artwork.py` içindedir. `dataset` içindeki `STYLES` ve `THEMES` listelerine ekleme, aynı tohum başka veri üretir. Çizimleri tahminleri gördükten sonra değiştirme.
 - `styles_v1` stilleri eğitime alınırsa bağımsız ölçüm için yeni stiller gerekir.
+- Gerçek ekran görüntüleri (`external_data`, `evaluations\real`) ve onlardan üretilen her resim yerel kalır: Git, CI, sürüm dosyası ve belgelere koyma, eğitimde kullanma. Belgelere yalnızca sayı içeren grafik girer. Dondurulmuş `real_v1` referansını değiştirme.
+- 8.3 sonuçları görüldü. Bu görüntülerle seçilen bir model için bağımsız ölçüm sayılmazlar.
 - Veri imzası veya denetim hatasını atlatma, nedenini bul.
 - Sürüm yükseltirken `dataset_builder.COMPATIBLE` listesini, `pyproject.toml` ve `config.yaml` sürümünü birlikte güncelle, sonra `pip install --no-deps -e .` çalıştır.
 
@@ -59,14 +62,14 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 
 - Tohum, veri sürümü ve imzası, ayarlar, paket sürümleri kaydedilir. Ayarlar `ml.yaml`'dadır. Kıyaslama önerisini sessizce ayara yazma.
 - Sıra ve artırma `(seed, version, sample, epoch)` ile belirlenir. Her epoch'tan önce `loader.sampler.set_epoch(n)` çağır.
-- GitHub deposu özeldir (`kaanarda-dev/chessvision-ai`, ana dal `main`). Gönderimden önce kullanıcı onayı al. CI Windows'ta CPU ile çalışır.
+- GitHub deposu `kaanarda-dev/chessvision-ai`, ana dal `main`. Commit e-postası depoya özel noreply adresidir, kişisel adres kullanma. Gönderimden önce kullanıcı onayı al. CI Windows'ta CPU ile çalışır.
 - Checkpoint'ler git dışındadır: `experiments/<çalışma>/<deney>/{best,last}.pt`. `kind="diagnostic"` üretim modeli değildir.
 - `train --all` yeni bir çalışma başlatır. Yarım kalanı `--resume` ile sürdür, tamamlananı yineleme.
 - Deneyler yalnızca artırma profilinde farklılaşır. Sonuç görüldükten sonra ayar değiştirme, yeni hipotezi `docs/EXPERIMENTS.md` içine yaz.
 
 ## Bilinen sınırlar
 
-- Gerçek ekran görüntülerinde taş tanıma başarısı ölçülmedi. Küçük tahtalarda konum hatası kare hizasını belirgin bozar.
+- Gerçek görüntüde en zayıf nokta taş çizimidir (C'de siyah şah 1/15). C, taş dokulu temada boş kareleri at sanar. Algılayıcı 15 görüntüden 3'ünü bulamadı. Küçük tahtalarda konum hatası kare hizasını belirgin bozar.
 - Yeni taş çizimlerinde başarı stile göre değişir (C, D4: `heritage` %98,8, `contour` %63,1). Yeni temalar tek başına hata üretmedi. Artırma karşılaştırması tek tohumludur.
 - Doğrulama tavana ulaştı (üç deneyde 975/975). Eğitimle aynı tema ve taş stillerini paylaşır, artırma profillerini ayıramaz.
 - Artırma retleri neredeyse tümüyle piksel kırpılmasından ve beyaz taşlarda daha sık (STANDARD: beyaz %7,86, siyah %2,82).

@@ -87,7 +87,7 @@ def verify(run: Path, key: str, device) -> Verified:
 
 
 def predict(found: Verified, boards: np.ndarray, device, batch_size=512) -> np.ndarray:
-    """Return float32 logits (boards, 64, 13). Weights and buffers stay fixed."""
+    """Return float32 logits (boards, squares, 13). Weights and buffers stay fixed."""
     if found.model.training:
         raise ValueError("The model must be in evaluation mode")
     if type(batch_size) is not int or batch_size < 1:
@@ -109,7 +109,7 @@ def predict(found: Verified, boards: np.ndarray, device, batch_size=512) -> np.n
         raise ValueError("Non-finite model output")
     if state_fingerprint(found.model.state_dict()) != found.fingerprint:
         raise RuntimeError("Model weights or buffers changed during evaluation")
-    return logits.numpy().reshape(len(boards), 64, 13)
+    return logits.numpy().reshape(*boards.shape[:2], 13)
 
 
 def probabilities(logits: np.ndarray, labels: np.ndarray) -> tuple:

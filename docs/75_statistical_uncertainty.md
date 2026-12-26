@@ -62,4 +62,4 @@ Her model **tek tohumla** eğitildi. Başka bir tohum başka ağırlıklar verir
 1. Aynı tahtadaki hatalar birlikte oluşur. 2. Soruya bağlıdır. Yeni stillere genelleme için stil, artırma karşılaştırması için tohum. Tekrar hiçbirini daraltmaz.
 </details>
 
-[Yol haritası](ROADMAP.md)
+[Sonraki: Gerçek görüntü değerlendirmesi](76_real_world_evaluation.md)

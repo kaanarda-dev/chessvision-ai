@@ -52,3 +52,8 @@ models/*
 *.safetensors
 *.npy
 *.npz
+
+# External archives and everything made from them never enter Git
+external_data/
+real_v1_*/
+*.zip

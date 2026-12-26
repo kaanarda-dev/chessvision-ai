@@ -1,6 +1,6 @@
 # ChessVision AI
 
-**Finds digital chessboards on screen, extracts their 64 squares and trains a custom CNN to recognize the pieces.**
+**A computer vision study: find a digital chessboard, extract its 64 squares and recognize the pieces with a CNN written and trained from scratch. Every claim is measured, including the failures.**
 
 [![CI](https://github.com/kaanarda-dev/chessvision-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kaanarda-dev/chessvision-ai/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
@@ -12,6 +12,15 @@
 
 ![Synthetic scene with a detected chessboard](docs/images/detection.png)
 
+| Best model on… | Pieces read correctly | Boards read without any error |
+|---|---:|---:|
+| Synthetic boards, known piece designs | 100% | 200 / 200 |
+| Synthetic boards, **new** piece designs | 81.6% | 44 / 200 |
+| **Real screenshots**, verified board position | 76.9% | **0 / 15** |
+| **Real screenshots**, fully automatic | 60.4% | **0 / 15** |
+
+A perfect synthetic score did not survive contact with real images. The project explains why, with controlled experiments.
+
 ## Overview
 
 ChessVision AI is a Windows desktop project that turns a picture of a digital chessboard into structured data. It covers the whole path: screen acquisition, board detection, grid extraction, synthetic dataset generation, augmentation, a CNN written from scratch and controlled training experiments.
@@ -20,7 +29,7 @@ ChessVision AI is a Windows desktop project that turns a picture of a digital ch
 
 ## Status
 
-Version 0.7.0. The project is **not production-ready**.
+Version 0.8.0. The project is **not production-ready**.
 
 | Area | State |
 |---|---|
@@ -28,8 +37,8 @@ Version 0.7.0. The project is **not production-ready**.
 | Synthetic dataset and augmentation | Implemented |
 | CNN and three controlled experiments | Completed |
 | Reserved synthetic test split | Measured once with the selected model |
-| Unseen piece styles | **Pending** |
-| Real chess images | **Pending, accuracy unknown** |
+| Unseen synthetic piece styles | Measured, weak generalization |
+| Real screenshots | Measured on 15 boards, not usable yet |
 | Piece recognition in the live preview, FEN output, engine analysis | Not started |
 
 ### Highlights
@@ -38,7 +47,8 @@ Version 0.7.0. The project is **not production-ready**.
 - **6,500** synthetic squares from legal positions, 10 board themes and 5 original piece styles
 - Three experiments with identical initial weights, sample order and learning rates
 - Resumable training that reproduces an uninterrupted run exactly on the same machine
-- 290 passing tests and 97.90% coverage, measured locally on 26 December 2026
+- Frozen references, stored raw outputs and a control condition that separates causes of error
+- 417 passing tests and 98% coverage, measured locally on 26 December 2026
 
 ## How it works
 
@@ -51,7 +61,7 @@ flowchart LR
     C --> D[Tracking<br/>local, then full search]
     D --> E[Grid extraction<br/>8 x 8, orientation]
     E --> F[64 RGB squares<br/>64 x 64]
-    F -. planned .-> G[Piece classification]
+    F --> G[Piece classification<br/>offline evaluation]
     G -. planned .-> H[FEN]
 ```
 
@@ -119,7 +129,7 @@ The only variable is the augmentation profile. Shared settings: AdamW, learning 
 ## Results
 
 > [!IMPORTANT]
-> These numbers come from **synthetic** squares that share themes and piece styles with the training data. They are not real-world accuracy, which has not been measured.
+> The numbers in this table come from **synthetic** squares that share themes and piece styles with the training data. They are not real-world accuracy. See [Real screenshots](#real-screenshots-phase-83).
 
 | Metric | A: NONE | B: LIGHT | C: STANDARD |
 |---|---:|---:|---:|
@@ -132,7 +142,6 @@ The only variable is the augmentation profile. Shared settings: AdamW, learning 
 - **The validation split is saturated.** It cannot show which augmentation profile is better. The loss differences come from a single seed.
 - **Experiment C** was selected by the loss rule and measured once on the reserved test split: 0 errors in 975 synthetic squares.
 - **The task is not trivial.** A nearest-neighbor search on raw pixels reaches 67.90% on the validation split.
-- **Unknown:** performance on real screenshots.
 
 | Validation loss | Validation confusion matrix, experiment C |
 |---|---|
@@ -174,6 +183,47 @@ Five new original piece styles and five new board themes were drawn after traini
 
 `--run` needs a finished Phase 7 training run. Details in Turkish: [Phase 8.2 report](docs/faz_8_2_raporu.md).
 
+### Real screenshots (Phase 8.3)
+
+Fifteen real board screenshots with 6 piece designs and 7 board themes were annotated, frozen and then measured. The images contain third-party graphics, so they stay on the author's machine and are **not published here**.
+
+```mermaid
+flowchart LR
+    S[Real screenshot] --> V[Verified board box] --> A[Classifier only]
+    S --> D[Automatic detector] --> E[End to end]
+    S --> K[Its empty squares<br/>+ known piece designs] --> C[Control]
+```
+
+| Accuracy on occupied squares | A: NONE | B: LIGHT | C: STANDARD |
+|---|---:|---:|---:|
+| Control: known designs on real backgrounds, 35 boards | 100% | 100% | 99.0% |
+| Classifier only, verified box | 45.0% | 50.4% | **76.9%** |
+| End to end, automatic box | 36.7% | 41.2% | **60.4%** |
+| Boards without any error, both cases | 0 / 15 | 0 / 15 | 0 / 15 |
+
+![Occupied-square accuracy from synthetic to real images](docs/images/phase_8_3_gap.png)
+
+*Left to right: synthetic known style, synthetic new style, known pieces on real backgrounds, real boards with a verified box, real 3×3 previews, real boards end to end.*
+
+- **Piece design is the main limit.** Known designs stay readable on the same real backgrounds, so geometry, resizing and normalization are not the main cause. Model C recognized 1 of 15 black kings.
+- **Phantom pieces.** On one stone texture, model C reads every empty square as a piece. Phase 8.2 did not reveal this.
+- **Detection** found 12 of 15 boards, with a mean IoU of 0.9985 when it succeeded. The 3 misses explain the whole drop from 76.9% to 60.4%.
+- **Speed:** 59 ms median from detection to classes on an RTX 4050 laptop, about 17 boards per second by calculation. No live frame rate was measured.
+
+> [!WARNING]
+> All 15 boards show the **starting position**. The 960 squares are not independent observations, and this result says nothing certain about real games.
+
+Details in Turkish: [Phase 8.3 report](docs/faz_8_3_raporu.md).
+
+```powershell
+# Needs your own archives of screenshots, see README.tr.md
+& $py -m chessvision evaluate real --import
+& $py -m chessvision evaluate real --annotate
+& $py -m chessvision evaluate real --validate
+& $py -m chessvision evaluate real --run
+& $py -m chessvision evaluate real --inspect
+```
+
 ## Technical stack
 
 | Purpose | Technology |
@@ -188,7 +238,7 @@ Five new original piece styles and five new board themes were drawn after traini
 
 ## Installation
 
-Requirements: Windows 11, Python 3.12 and Git. The repository is private, so cloning needs an account with access.
+Requirements: Windows 11, Python 3.12 and Git.
 
 ```powershell
 git clone https://github.com/kaanarda-dev/chessvision-ai.git
@@ -277,6 +327,13 @@ Each generation creates a new version folder, and later commands use the latest 
 
 **Weights and datasets are not in this repository.** They are generated locally with the commands above. A new pilot has a new version name, which is part of its seeds, so its images and results will not be identical to the reported ones.
 
+### Reproducibility
+
+- Seeds, dataset signature, settings, package versions and model fingerprints are stored with each run.
+- Sample order and augmentation depend only on seed, dataset version, sample and epoch.
+- Evaluation data is frozen before the first prediction. Raw outputs are kept, so tables and figures need no new inference.
+- Repeating the Phase 8.2 and 8.3 measurements gave identical metric files on the same machine.
+
 ## Architecture
 
 ```mermaid
@@ -302,9 +359,9 @@ flowchart TB
 | `src/chessvision/visualization` | Preview windows and overlays |
 | `src/chessvision/dataset`, `augmentation` | Generation, audit, loading and transforms |
 | `src/chessvision/ml` | Model, data adapters, diagnostics and training |
-| `src/chessvision/evaluation` | Unseen artwork, frozen evaluation boards, metrics and inspector |
+| `src/chessvision/evaluation` | Unseen artwork, frozen boards, metrics, inspectors and the real-image evaluation |
 | `tests` | Automated tests with synthetic fixtures |
-| `docs` | 75 lessons and phase reports in Turkish |
+| `docs` | 80 lessons and phase reports in Turkish |
 
 ## Tests
 
@@ -319,8 +376,10 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 
 ## Limitations
 
-- Accuracy on real screenshots is unknown.
-- The model generalizes poorly to new piece designs. It is not ready for boards with unfamiliar pieces.
+- No real board was read without error. The real test covers one position, one orientation and few designs.
+- The model generalizes poorly to new piece designs and invents pieces on some textured boards.
+- The real reference labels were reviewed visually by an AI assistant and not yet confirmed independently.
+- The detector missed 3 of 15 tightly cropped screenshots.
 - Validation and test data are synthetic, perfectly aligned and saturated.
 - Only one training seed was used.
 - Small localization errors visibly shift the extracted squares, especially on small boards.
@@ -334,10 +393,15 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 | 1–7 | Capture, detection, grid, dataset, augmentation, CNN, training | Done |
 | 8.1 | Reserved synthetic test split | Done |
 | 8.2 | Unseen piece styles and themes | Done |
-| 8.3 | Real chess images | Next |
+| 8.3 | Real screenshots | Done |
+| 8.4 | More original piece designs and textures, several seeds | Proposed |
 | 9–10 | Real-time classification and FEN reconstruction | Planned |
 | 11–12 | Stockfish analysis and visual explanations | Planned |
 | 13–15 | Automation in permitted training environments, AI coach, packaging | Planned |
+
+## Author
+
+Developed by [kaanarda-dev](https://github.com/kaanarda-dev), computer engineering student. AI coding assistance (Claude Code) was used during development.
 
 ## License
 

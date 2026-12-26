@@ -1,4 +1,4 @@
-"""Commands for the Phase 8.2 domain shift evaluation."""
+"""Commands for the Phase 8.2 and 8.3 evaluations."""
 
 import argparse
 import json
@@ -15,7 +15,7 @@ from . import generation
 def parser():
     p = argparse.ArgumentParser(
         prog="chessvision evaluate",
-        description="Measure trained models on original unseen artwork.",
+        description="Measure trained models on unseen artwork and real screenshots.",
     )
     topics = p.add_subparsers(dest="topic", required=True)
     s = topics.add_parser("styles", help="Unseen piece styles and board themes")
@@ -38,7 +38,28 @@ def parser():
         default=generation.POSITIONS,
         help="Source positions, a multiple of four (default: 200)",
     )
+    real_options(topics.add_parser("real", help="User-supplied real screenshots"))
     return p
+
+
+def real_options(r) -> None:
+    mode = r.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--import", dest="load", action="store_true", help="Unpack")
+    mode.add_argument("--annotate", action="store_true", help="Open the editor")
+    mode.add_argument("--validate", action="store_true", help="Check and freeze")
+    mode.add_argument("--run", action="store_true", help="Measure all models")
+    mode.add_argument("--compare", action="store_true", help="Write tables")
+    mode.add_argument("--report", action="store_true", help="Write figures and report")
+    mode.add_argument("--benchmark", action="store_true", help="Measure latency")
+    mode.add_argument("--inspect", action="store_true", help="Open the inspector")
+    r.add_argument("--archives", type=Path, help="Folder with the ZIP archives")
+    r.add_argument("--dataset", help="Imported dataset name or folder")
+    r.add_argument("--checkpoint", help="Phase 7 run name, run folder or best.pt")
+    r.add_argument("--device", choices=("auto", "cuda", "cpu"), default="auto")
+    r.add_argument("--batch-size", type=int, default=512)
+    r.add_argument("--output", type=Path, help="Folder for datasets and results")
+    r.add_argument("--reviewer", default="owner", help="Name stored by --annotate")
+    r.add_argument("--model", default="C", help="Model used by --benchmark")
 
 
 def earlier_datasets() -> list[Path]:
@@ -60,7 +81,78 @@ def choose(output: Path, value: str | None) -> Path:
     return found[-1]
 
 
+def real(args) -> int:
+    """Phase 8.3. Screenshots and every picture made from them stay local."""
+    from .real import annotation, importer
+
+    output = (args.output or importer.default_real()).resolve()
+    if args.load:
+        root, missing = importer.import_archives(
+            args.archives or importer.default_external(), output
+        )
+        for name in missing:
+            print(f"Missing archive: {name}", file=sys.stderr)
+        if not (root / "annotations.json").is_file():
+            annotation.propose(root)
+        print(root)
+        return 0
+    root = importer.latest(output, args.dataset)
+    if args.annotate:
+        from .real.editor import edit
+
+        edit(root, args.reviewer)
+        return 0
+    if args.validate:
+        print(json.dumps(annotation.validate(root), indent=2, ensure_ascii=False))
+        return 0
+    from chessvision.ml.generalization import locate
+    from chessvision.ml.training.experiment import default_experiments
+
+    from .real import pipeline
+
+    training, keys = locate(args.checkpoint, default_experiments())
+    if args.run:
+        folder, new = pipeline.run(
+            root,
+            training,
+            keys,
+            output,
+            device=args.device,
+            batch_size=args.batch_size,
+        )
+        if not new:
+            print("Bu ölçüm daha önce tamamlandı, yinelenmedi.")
+        print(folder)
+        return 0
+    folder = pipeline.result_folder(output, root, training, keys)
+    if not (folder / "complete.json").is_file():
+        raise ValueError(f"No completed evaluation in {folder}")
+    if args.benchmark:
+        from .real.performance import measure
+
+        if args.model not in keys:
+            raise ValueError(f"Unknown model: {args.model}")
+        result = measure(folder, args.model, device=args.device, run=training)
+        print(json.dumps(result, indent=2))
+    elif args.compare:
+        from .real.reporting import comparison_table, write_comparison
+
+        write_comparison(folder)
+        print(comparison_table(folder))
+    elif args.report:
+        from .real.reporting import report
+
+        print(report(folder))
+    else:
+        from .real.inspector import inspect
+
+        inspect(folder)
+    return 0
+
+
 def execute(args) -> int:
+    if args.topic == "real":
+        return real(args)
     output = (args.output or generation.default_evaluations()).resolve()
     if any(
         (p / name).exists()
