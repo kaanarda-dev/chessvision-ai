@@ -1,0 +1,42 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "chessvision-ai"
+version = "0.6.0"
+description = "Local screen acquisition and image processing for ChessVision AI"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy>=1.26",
+    "opencv-python>=4.9",
+    "mss>=10.2",
+    "psutil>=5.9",
+    "PyYAML>=6",
+    "python-chess==1.999",
+    "chess==1.11.2",
+]
+
+[project.optional-dependencies]
+# Install from https://download.pytorch.org/whl/cu132 for CUDA. See README.md.
+ml = ["torch>=2.16,<3"]
+dev = ["pytest>=8", "pytest-cov>=5", "ruff>=0.6"]
+
+[project.scripts]
+chessvision = "chessvision.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "desktop: opt-in physical display capture",
+    "gpu: needs a working CUDA device, skipped otherwise",
+]
+
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]

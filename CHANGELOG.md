@@ -1,0 +1,69 @@
+# Değişiklik günlüğü
+
+## 0.6.0 — 2026-12-25
+
+### Faz 6
+
+- 1.176.557 parametreli ChessVisionNetV1, Kaiming başlatması, katman özeti ve bağımsız parametre doğrulaması eklendi. Model eğitilmedi.
+- PyTorch 2.16.0+cu132 isteğe bağlı `ml` eki olarak eklendi. Diğer komutlar PyTorch olmadan çalışır.
+- CUDA'yı gerçek hesapla sınayan cihaz seçimi, tohum yönetimi ve `ml.yaml` ayarları eklendi.
+- Faz 5 hattını kullanan tensör bağdaştırıcısı, epoch bilgisini indeksle taşıyan DataLoader ve sınırlı paylaşılan önbellek eklendi. Test bölümü varsayılan olarak kapalıdır.
+- Forward, gradyan ve küçük küme denetimleri, kıyaslamalar, atomik checkpoint ve Model Inspector eklendi.
+- 0.4.0 pilotunun 0.6.0 ile okunabilmesi için sürüm uyumluluğu açık bir listeye taşındı.
+- `Dataset` sınıfına `signature` alanı ve `mask` metodu eklendi. Davranış değişmedi.
+- CLAUDE.md, dört durum belgesi ve 37–54. dersler eklendi. [Ölçümler ve sınırlamalar](docs/faz_6_raporu.md).
+
+## 0.5.0 — 2026-12-25
+
+### Faz 5
+
+- Altı profil, yapılandırılabilir RGB dönüşümleri, silüet koruması ve güvenli geri dönüş eklendi.
+- Sürüme göre eğitim istatistiklerini kullanan NumPy yükleyicisi, belirlenebilir sıralama ve HWC/CHW grupları eklendi.
+- 0.4.0 pilotu için kaynak dosyalarına dokunmadan yeniden doğrulama ve 148 yakın çiftin karşılaştırması sağlandı.
+- Eğitim görünümlerini karşılaştıran inceleyici, 13 sınıf için galeriler, JSON ve CSV ölçümleri eklendi.
+- 45.500 görünümle dönüşüm deneyi yapıldı. [Ölçümler ve sınırlamalar](docs/faz_5_raporu.md) ile 28–36. dersler eklendi.
+
+## 0.4.0 — 2026-12-25
+
+### Faz 4
+
+- Yasal hamle geçmişi, 13 sınıflı sabit sözleşme, on tema ve beş özgün taş tasarımı eklendi.
+- Faz 3 ızgarası kesin çizim sınırlarıyla birleştirildi. Tahta bulma başarımı ayrı ölçülüyor.
+- Sürümlü üretim, sınıf kotaları, SQLite ile devam, kaynak izolasyonu ve görülmemiş stil protokolü eklendi.
+- Çift denetimi, piksel karşılaştırması, eğitim RGB istatistikleri, görsel raporlar ve inceleyici eklendi.
+- Seçilen gerçek dışa aktarımlar için FEN, yön ve kullanıcı onayı gerektiren ayrı iş akışı sağlandı.
+- 260 örneklik smoke ve 6.500 örneklik pilot doğrulandı. [Ölçümler ve sınırlamalar](docs/faz_4_raporu.md) belgelendi.
+
+## 0.3.0 — 2026-12-25
+
+### Faz 3
+
+- Dokuz oransal sınırla 8×8 ızgara, 64 salt okunur kare ve piksel düzeyinde bütünlük doğrulaması eklendi.
+- Elle yön seçimi, kare inceleme, toplu görünüm ve açık kullanıcı eylemiyle etiketsiz PNG dışa aktarımı eklendi.
+- RGB, BGR, gri ton, RGB float32 ve HWC/CHW toplu NumPy çıktıları destekleniyor.
+- Yerel görüntü komutları, sentetik ızgara değerlendirmesi, konum hatası deneyleri ve altı Türkçe ders eklendi.
+- Tespit kutuları kare işlemeden önce güncel görüntüyle doğrulanıyor. Fiziksel yakalama kullanıcı tarafından başlatılır.
+
+## 0.2.0 — 2026-12-25
+
+### Faz 2
+
+- Piksel tabanlı tahta tespiti, bölgesel doğrulama ve takip eklendi.
+- D, V, B, T ve K ile tespit, tanılama, ayrı tahta görünümü, sıfırlama ve temiz PNG kaydı kullanılabilir.
+- Yerel dosya tespiti, sentetik örnek üretimi, kıyaslama ve bağımsız değerlendirme komutları eklendi.
+- Yapılandırma ve komut satırı genişletildi. Tespit ve ekran yakalama başlangıçta kapalı kalır.
+- Yedi Türkçe ders, görsel örnekler ve otomatik testler eklendi. Yeni bağımlılık kurulmadı.
+
+## 0.1.0 — 2026-12-25
+
+### Faz 0
+
+- Python 3.12 için düzenlenebilir paket, sanal ortam ve Git çalışma düzeni kuruldu.
+- YAML doğrulaması, dönen JSON günlükleri, testler ve Türkçe dersler eklendi.
+
+### Faz 1
+
+- MSS tabanlı monitör ve bölge yakalama, hız sınırı ve kaynak yönetimi eklendi.
+- BGR dizileri için renk dönüşümleri, boyutlandırma, kırpma ve görüntü bilgileri eklendi.
+- Kullanıcının başlattığı OpenCV önizlemesi, dondurulmuş karede seçim ve özgün PNG kaydı eklendi.
+- Anlık ve ortalama hız, gecikme, CPU ve bellek ölçümleri ile penceresiz kıyaslama eklendi.

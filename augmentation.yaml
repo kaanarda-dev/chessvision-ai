@@ -1,0 +1,46 @@
+# Optional overrides. Omitted settings retain the preset defaults.
+augmentation:
+  none: {}
+  light:
+    unchanged: 0.38
+    shift: 1
+    strength: 0.48
+  standard:
+    unchanged: 0.15
+    limit: 3
+    max_degradations: 1
+    retries: 2
+    shift: 2
+    zoom: 0.05
+    degrees: 0
+    hue: 3
+    noise: 4
+    min_quality: 75
+    min_size: 40
+    probabilities:
+      highlight: 0.15
+      move: 0.32
+      scale: 0.22
+      crop: 0.08
+      rotation: 0
+      brightness: 0.32
+      contrast: 0.28
+      gamma: 0.18
+      saturation: 0.18
+      hue: 0.08
+      blur: 0.10
+      noise: 0.10
+      jpeg: 0.13
+      resolution: 0.15
+  strong:
+    unchanged: 0.04
+    degrees: 3
+    limit: 5
+    max_degradations: 2
+  localization:
+    limit: 2
+    probabilities: {move: 0.85, scale: 0.58, crop: 0.28}
+  degradation:
+    limit: 2
+    max_degradations: 2
+    probabilities: {blur: 0.25, resolution: 0.55, jpeg: 0.55, noise: 0.29}

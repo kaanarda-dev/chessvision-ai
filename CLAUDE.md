@@ -1,0 +1,71 @@
+# ChessVision AI
+
+Dijital satranç tahtasını ekran görüntüsünden anlayan masaüstü uygulaması. Hedef: tahtayı bul, 64 kareyi çıkar, kendi CNN'imizle taşları tanı, FEN üret, eğitsel analiz sun. İnsanlar arası maçlarda gizli yardım hedef dışıdır.
+
+- **Sürüm:** 0.6.0 · **Faz:** 6 tamamlandı, sırada Faz 7 (eğitim). Model **eğitilmedi**.
+- **Güncel durum:** @docs/PROJECT_STATUS.md
+- Yol haritası: `docs/ROADMAP.md` · Deneyler: `docs/EXPERIMENTS.md` · Mimari: `docs/ARCHITECTURE.md`
+
+## İletişim
+
+- Kullanıcıya yazılan her açıklama, rapor ve ders **Türkçe** ve doğru yazımlı olmalı. Kod, tanımlayıcılar ve docstring'ler İngilizce kalır.
+- Proje sahibi üçüncü sınıf bilgisayar mühendisliği öğrencisi. Amaç hem çalışan ürün hem öğrenme: algoritmanın neden seçildiğini, matematiğini, veri akışını ve ölçüm yöntemini açıkla.
+- Ölçülmemiş sayı yazma. Sentetik ile gerçek görüntü, tanılama ile eğitilmiş model, hedef ile ölçüm ayrımını açık tut.
+
+## Ortam ve komutlar
+
+Python 3.12, mevcut `.venv`, Windows PowerShell. Global kurulum yapma.
+
+```powershell
+$py = '.\.venv\Scripts\python.exe'
+& $py -m pip install -e ".[dev,ml]" --extra-index-url https://download.pytorch.org/whl/cu132
+& $py -m chessvision --help              # önizleme (yakalama kapalı açılır)
+& $py -m chessvision dataset --help      # Faz 4
+& $py -m chessvision augment --help      # Faz 5
+& $py -m chessvision model --help        # Faz 6
+& $py -m pytest -q                       # testler, GPU yoksa GPU testleri atlanır
+& $py -m ruff check . ; & $py -m ruff format --check . ; & $py -m pip check
+```
+
+Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde çalıştır (`COVERAGE_FILE` ayrı olmalı, sonra `coverage combine`). `pythonw ... preview` veya `inspect` süreci açık bir pencere olabilir, izinsiz kapatma.
+
+## Kaynak kod
+
+`src/chessvision/`: `capture`, `processing`, `detection`, `grid`, `visualization`, `dataset`, `augmentation`, `core`, `ml` (`core`, `models`, `data`, `diagnostics`). Ayarlar: `config.yaml`, `augmentation.yaml`, `ml.yaml`. PyTorch yalnızca `ml` içinde içe aktarılır, diğer komutlar onsuz çalışmalıdır.
+
+## Veri
+
+- Proje OneDrive altında olduğunda veri `%LOCALAPPDATA%\ChessVision\datasets`, raporlar `augmentation_runs` ve `model_runs` klasörlerindedir. Kodda `dataset.manifest.default_root()` kullan, kullanıcıya özgü yol yazma.
+- Ana veri: `chessvision_v1_20261225_142200_pilot_8d25734c`. 6.500 kare, 64×64 RGB uint8 PNG, sınıf başına 350/75/75. Klasör adı tohum hesabına girer, **değiştirme**. Pilotu yeniden üretme, üzerine yazma.
+- Düzen: `{train,validation,test}/{class}/*.png`, `manifests/`, `reports/`.
+
+### Değişmez sınıf sırası (`dataset/classes.py`)
+
+0 empty · 1–6 white pawn, knight, bishop, rook, queen, king · 7–12 black (aynı sıra). Tek kaynak bu dosyadır, klasör sırasından türetme.
+
+### Normalizasyon ve sızıntı
+
+- `(piksel / 255 − mean) / std`, yalnızca o sürümün **eğitim** istatistikleriyle. Uygulayan tek yer `augmentation.loader.Normalizer`. İkinci kez uygulama.
+- Rastgele artırma yalnızca eğitimde. Doğrulama ve test deterministik.
+- Test bölümü model seçimi bitene kadar kapalı. `open_split(..., final_evaluation=True)` yalnızca son ölçüm içindir. Testlerde sentetik veri kullan.
+- Veri imzası veya denetim hatasını atlatma, nedenini bul.
+- Sürüm yükseltirken `dataset_builder.COMPATIBLE` listesini, `pyproject.toml` ve `config.yaml` sürümünü birlikte güncelle, sonra `pip install --no-deps -e .` çalıştır.
+
+## Deneyler
+
+- Tohum, veri sürümü ve imzası, ayarlar, paket sürümleri kaydedilir. Ayarlar `ml.yaml`'dadır. Kıyaslama önerisini sessizce ayara yazma.
+- Sıra ve artırma `(seed, version, sample, epoch)` ile belirlenir. Her epoch'tan önce `loader.sampler.set_epoch(n)` çağır.
+- Checkpoint'ler `models/` altında (git dışı) veya `model_runs` içinde. `kind="diagnostic"` üretim modeli değildir.
+
+## Bilinen sınırlar
+
+- Gerçek ekran görüntülerinde taş tanıma başarısı ölçülmedi. Küçük tahtalarda konum hatası kare hizasını belirgin bozar.
+- STANDARD artırmada retlerin 487/489'u piksel kırpılmasından, beyaz taşlarda daha sık. Ayarı değiştirmeden Faz 7'de izle.
+- GPU 6 GB VRAM'li dizüstü RTX 4050. Ağ küçük, darboğaz CPU'daki veri hattı.
+
+## Çalışma kuralları
+
+- Önce incele, sonra değiştir. Çalışan bileşeni gereksiz yere yeniden yazma. Gereksiz bağımlılık ekleme.
+- Fiziksel ekran yakalamayı kendiliğinden başlatma. Yıkıcı git işlemi, uzak push ve veri/checkpoint yükleme yapma.
+- Mevcut testleri silme, kapsam dışlamalarıyla oynama.
+- Dersler `docs/NN_konu.md`, faz raporu `docs/faz_N_raporu.md`. Her faz sonunda README, CHANGELOG, bu dosya ve dört durum belgesini güncelle.

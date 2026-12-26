@@ -1,0 +1,5 @@
+"""ChessVision AI local vision tools."""
+
+from importlib.metadata import version
+
+__version__ = version("chessvision-ai")

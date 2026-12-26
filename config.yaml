@@ -1,0 +1,52 @@
+application:
+  name: ChessVision AI
+  version: "0.6.0"
+
+capture:
+  monitor: 1
+  target_fps: 30
+  mode: full
+  region: null  # For region mode use [left, top, width, height] in desktop pixels.
+
+preview:
+  width: 960
+  height: 540
+  show_hud: true
+  grayscale: false
+
+logging:
+  level: INFO
+
+screenshots:
+  directory: data/screenshots
+
+performance:
+  rolling_window: 60
+
+detection:
+  enabled: false
+  debug: false
+  min_size: 80
+  max_size: null
+  aspect_tolerance: 0.06
+  acceptance: 0.78
+  rejection: 0.65
+  interval_ms: 350
+  validation_ms: 120
+  max_misses: 2
+  candidate_limit: 16
+  weights:
+    shape: 0.10
+    grid: 0.25
+    alternating: 0.35
+    periodicity: 0.15
+    boundary: 0.15
+
+grid:
+  enabled: false
+  orientation: white
+  labels: true
+  size: 64
+  inner_margin: 0
+  export_standardized: true
+  directory: data/exports

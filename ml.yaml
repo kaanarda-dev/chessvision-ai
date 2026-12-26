@@ -1,0 +1,24 @@
+# Central machine learning settings, read by "python -m chessvision model".
+# Benchmark recommendations are reported separately and never written here.
+model:
+  name: ChessVisionNetV1
+  input_channels: 3
+  input_size: 64
+  classes: 13
+  channels: [32, 64, 128, 256]
+  dropout: 0.25
+
+device:
+  target: auto  # auto, cuda or cpu
+  mixed_precision: false
+
+data:
+  batch_size: 64
+  num_workers: 0
+  pin_memory: auto  # auto, true or false
+  augmentation: standard
+  cache_mib: 0  # Bounded RAM for verified RGB squares and masks, 0 disables it.
+
+experiment:
+  seed: 42
+  deterministic: true
