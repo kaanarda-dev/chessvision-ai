@@ -29,6 +29,7 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 | ml.diagnostics | Denetim, kıyaslama, görsel, Model Inspector | Evet |
 | evaluation | Yeni çizimler, dondurulmuş dört alanlı veri, ölçütler, bootstrap, rapor, denetleyici | Hayır (çıkarımı `ml.generalization` yapar) |
 | evaluation.real | Güvenli arşiv açma, etiketleme, dondurma, R-A, R-B, kontrol, rapor, denetleyici | Hayır (çıkarım ve kıyaslama `ml` üzerinden) |
+| specialist | Tek temalı referans çözümlemesi, konum planı, Studio, değişmez depo, bölme, dışa aktarma, kıyaslama | Hayır (Model C yalnızca `reference --diagnose` ve `baseline` içinde) |
 | ml.training | Eğitim, seçim, devam etme, analiz, rapor | Evet (`cli` ve `metrics` içe aktarımda PyTorch'suz) |
 
 `chessvision model`, `chessvision train` ve `chessvision evaluate` dışındaki komutlar PyTorch'u içe aktarmaz. `evaluate styles --generate` ve `--validate` da PyTorch'suz çalışır. Bunu bir test korur.
@@ -78,6 +79,18 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 **Kontrol koşulu.** Bilinen taşlar gerçek boş karelere yapıştırılır. Taş çizimi ile zemin ve ön işleme etkisi böyle ayrılır.
 
 **Dış görüntü depoya girmez.** Görüntüler, galeriler ve denetleyici çıktısı yerel klasördedir. Testler kendi arşivlerini proje çizimlerinden üretir. `docs/images` içindeki 8.3 grafikleri yalnızca sayı içerir.
+
+## Faz 8.4.1 kararları
+
+**Etiket FEN'den gelir.** Kare düzeltmesi bile konumu değiştirir ve FEN yeniden doğrulanır. Etiket ile konum ayrışamaz.
+
+**Olay günlüğü.** `manifests/events.jsonl` yalnızca uzar. Kabul, düzeltme ve geri alma kayıttır, güncel durum oynatılarak bulunur. Olay en son yazılır, yarım kalan kabul görünmez.
+
+**Yakalama tek kare.** `specialist.desktop` aygıtı tuşla açar, bir görüntü alır ve kapatır. Döngü yoktur.
+
+**Studio penceresiz sınanır.** Bütün kararlar `Studio` sınıfındadır. Ekran ve iletişim kutuları dışarıdan verilir.
+
+**Artırma yeniden yazılmadı.** `training_data`, Faz 5'in `augment` işlevini daha yumuşak ayarla çağırır. Yalnızca zemin değiştirme yenidir.
 
 ## Sürüm uyumluluğu
 

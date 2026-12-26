@@ -62,4 +62,4 @@ C'nin dolu kare ECE'si 8.2'deki 0,045'ten 0,079'a çıktı. Yüksek güvenli 38 
 1. İki tahtasından biri `b10` temasındadır, stil ve tema etkisi karışır. 2. Kontrol tahtaları ve boş zemin önizlemesi 10.
 </details>
 
-[Faz 8.3 raporu](faz_8_3_raporu.md) · [Yol haritası](ROADMAP.md)
+[Faz 8.3 raporu](faz_8_3_raporu.md) · [Sonraki ders](81_ozellesmis_model.md)

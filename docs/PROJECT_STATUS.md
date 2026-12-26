@@ -1,6 +1,6 @@
 # Proje durumu
 
-Son güncelleme: 26 Aralık 2026 · Sürüm 0.8.0 · Faz 8.3 tamamlandı
+Son güncelleme: 26 Aralık 2026 · Sürüm 0.8.0 · Faz 8.4.1 yazılımı tamamlandı, veri toplanıyor
 
 ## Şu an
 
@@ -10,6 +10,8 @@ Son güncelleme: 26 Aralık 2026 · Sürüm 0.8.0 · Faz 8.3 tamamlandı
 - **Faz 8.2:** Yeni temalarda üç model de hatasız. Yeni taş çizimlerinde C dolu karelerin %81,6–82,2'sini, tahtaların %20,5–22,0'ını doğru okudu. A ve B belirgin biçimde daha kötü.
 - **Faz 8.3:** 15 gerçek ekran görüntüsünde (hepsi başlangıç konumu) C, doğrulanmış kutuyla taşların %76,9'unu, uçtan uca %60,4'ünü doğru okudu. **Hiçbir tahta eksiksiz okunamadı.** 12 / 15 tahta bulundu.
 - Asıl sınır taş çizimidir: bilinen taşlar aynı gerçek zeminlerde %99–100 okunuyor. C ayrıca taş dokulu bir temada bütün boş kareleri taş sandı.
+- **Faz 8.4.1:** Tek yeşil-krem tema için veri toplama aracı, 31 + 10 konumluk plan ve depo hazır. **Kabul edilmiş tahta: 0.** Yeni model yok. Model C referans ekranda 27 / 32 dolu, 32 / 32 boş kareyi doğru bildi.
+- Özelleşmiş veri: `%LOCALAPPDATA%\ChessVision\specialist`. Referans `external_data\specialist\reference.png`.
 - Çalışma: `%LOCALAPPDATA%\ChessVision\experiments\phase7_20261226_131019_5491ee`. Aday dosya `C_standard\best.pt`.
 - Değerlendirme: `%LOCALAPPDATA%\ChessVision\evaluations`, veri `styles_v1_20261226_144346_f9cfb503`. Gerçek görüntüler `evaluations\real`, referans `real_v1_6575c3f0`.
 
@@ -28,16 +30,19 @@ Son güncelleme: 26 Aralık 2026 · Sürüm 0.8.0 · Faz 8.3 tamamlandı
 | 8.1 Bağımsız test | Tamamlandı | [Rapor](faz_8_1_raporu.md) |
 | 8.2 Görülmemiş stil | Tamamlandı | [Rapor](faz_8_2_raporu.md) |
 | 8.3 Gerçek görüntü | Tamamlandı | [Rapor](faz_8_3_raporu.md). Tek konum, tek yön |
-| 8.4–15 | Başlanmadı | [Yol haritası](ROADMAP.md) |
+| 8.4.1 Özelleşmiş veri | Yazılım tamamlandı | [Rapor](faz_8_4_1_raporu.md). Tahtaları proje sahibi toplayacak |
+| 8.4.2–15 | Başlanmadı | [Yol haritası](ROADMAP.md) |
 
 ## Karar bekleyenler
 
-1. **8.4:** Yeni özgün taş çizimleri ve dokulu zeminlerle yeni bir veri sürümü ve en az üç tohumla eğitim. Kapsamı onay bekliyor.
-2. **Referans:** 8.3 etiketleri yapay zekâ asistanının görsel incelemesiyle onaylandı. Proje sahibi `evaluate real --annotate` ile denetleyebilir.
-3. **Lisans:** Proje lisansı seçilmedi. `chess` GPL-3.0-or-later olduğundan GPL-3.0-or-later öneriliyor.
+1. **8.4.1 verisi:** 31 eğitim ve 10 ayrılmış konum Studio ile toplanacak. 8.4.2 eğitimi `training_ready: true` olmadan başlamaz.
+2. **Genel 8.4:** Yeni özgün taş çizimleri ve dokulu zeminlerle yeni bir veri sürümü ve en az üç tohumla eğitim. Kapsamı onay bekliyor.
+3. **Referans:** 8.3 etiketleri yapay zekâ asistanının görsel incelemesiyle onaylandı. Proje sahibi `evaluate real --annotate` ile denetleyebilir.
+4. **Lisans:** Proje lisansı seçilmedi. `chess` GPL-3.0-or-later olduğundan GPL-3.0-or-later öneriliyor.
 
 ## Bilinen sorunlar
 
+- Sabit temada kareler konumlar arasında piksel piksel ortaktır (referansta 64 karenin 32'si farklı). Aynı boyutta ölçüm genellemeyi göstermez.
 - Model yeni taş çizimlerine zayıf genelliyor. Gerçek görüntüde en zayıf sınıf siyah şah (C, 1 / 15). Sentetikte en zayıf stil `contour`, en zayıf sınıf beyaz kale (C, D4 recall %43).
 - Algılayıcı, kenarı kırpılmış 15 görüntünün 3'ünü bulamadı. Nedeni sınanmadı.
 - Doğrulama bölümü eğitimle aynı 10 temayı ve 5 taş stilini paylaşıyor. Test bölümü de aynı plandan geliyor.

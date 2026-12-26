@@ -2,7 +2,7 @@
 
 Dijital satranç tahtasını ekran görüntüsünden anlayan masaüstü uygulaması. Hedef: tahtayı bul, 64 kareyi çıkar, kendi CNN'imizle taşları tanı, FEN üret, eğitsel analiz sun. İnsanlar arası maçlarda gizli yardım hedef dışıdır.
 
-- **Sürüm:** 0.8.0 · **Faz:** 8.3 (gerçek görüntü) tamamlandı, 8.4 (genelleme) önerildi, başlanmadı. Model C, epoch 28: sentetik bilinen stillerde hatasız, 15 gerçek tahtada taşların %77'si, uçtan uca %60'ı, **0 tam tahta**. Hepsi başlangıç konumu, genel oyun başarısı değildir.
+- **Sürüm:** 0.8.0 · **Faz:** 8.4.1 (tek temalı özelleşmiş veri) yazılımı tamamlandı, tahtalar toplanmadı, 8.4.2 eğitimi başlamadı. Model C, epoch 28: sentetik bilinen stillerde hatasız, 15 gerçek tahtada taşların %77'si, uçtan uca %60'ı, **0 tam tahta**. Hepsi başlangıç konumu, genel oyun başarısı değildir.
 - **Güncel durum:** @docs/PROJECT_STATUS.md
 - Yol haritası: `docs/ROADMAP.md` · Deneyler: `docs/EXPERIMENTS.md` · Mimari: `docs/ARCHITECTURE.md`
 
@@ -26,6 +26,7 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -m chessvision train --help        # Faz 7
 & $py -m chessvision evaluate styles --help  # Faz 8.2
 & $py -m chessvision evaluate real --help    # Faz 8.3
+& $py -m chessvision specialist --help       # Faz 8.4.1, collect hazır durumda açılır
 & $py -m pytest -q                       # testler, GPU yoksa GPU testleri atlanır
 & $py -m ruff check . ; & $py -m ruff format --check . ; & $py -m pip check
 ```
@@ -34,7 +35,7 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 
 ## Kaynak kod
 
-`src/chessvision/`: `capture`, `processing`, `detection`, `grid`, `visualization`, `dataset`, `augmentation`, `core`, `evaluation`, `ml` (`core`, `models`, `data`, `diagnostics`, `training`). Ayarlar: `config.yaml`, `augmentation.yaml`, `ml.yaml`. PyTorch yalnızca `ml` içinde içe aktarılır, diğer komutlar onsuz çalışmalıdır.
+`src/chessvision/`: `capture`, `processing`, `detection`, `grid`, `visualization`, `dataset`, `augmentation`, `core`, `evaluation`, `specialist`, `ml` (`core`, `models`, `data`, `diagnostics`, `training`). Ayarlar: `config.yaml`, `augmentation.yaml`, `ml.yaml`, `specialist.yaml`. PyTorch yalnızca `ml` içinde içe aktarılır, diğer komutlar onsuz çalışmalıdır.
 
 ## Veri
 
@@ -55,6 +56,8 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 - `styles_v1` stilleri eğitime alınırsa bağımsız ölçüm için yeni stiller gerekir.
 - Gerçek ekran görüntüleri (`external_data`, `evaluations\real`) ve onlardan üretilen her resim yerel kalır: Git, CI, sürüm dosyası ve belgelere koyma, eğitimde kullanma. Belgelere yalnızca sayı içeren grafik girer. Dondurulmuş `real_v1` referansını değiştirme.
 - 8.3 sonuçları görüldü. Bu görüntülerle seçilen bir model için bağımsız ölçüm sayılmazlar.
+- Özelleşmiş veri `%LOCALAPPDATA%\ChessVision\specialist` klasöründedir, Git'e girmez. Kabul edilen dosyaları elle değiştirme, düzeltme yeni revizyondur. Kullanıcı adına tahta kabul etme.
+- `final` oturumlarını yalnızca son ölçümde aç (`baseline --final`). Referans ekranı 8.3'teki `boards_13` ile neredeyse aynıdır, eğitime girerse o tahta bağımsız sayılmaz.
 - Veri imzası veya denetim hatasını atlatma, nedenini bul.
 - Sürüm yükseltirken `dataset_builder.COMPATIBLE` listesini, `pyproject.toml` ve `config.yaml` sürümünü birlikte güncelle, sonra `pip install --no-deps -e .` çalıştır.
 
@@ -78,6 +81,6 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 ## Çalışma kuralları
 
 - Önce incele, sonra değiştir. Çalışan bileşeni gereksiz yere yeniden yazma. Gereksiz bağımlılık ekleme.
-- Fiziksel ekran yakalamayı kendiliğinden başlatma. Yıkıcı git işlemi, uzak push ve veri/checkpoint yükleme yapma.
+- Fiziksel ekran yakalamayı kendiliğinden başlatma. Canlı maçta hamle yardımı ve otomatik fare/klavye ekleme. Yıkıcı git işlemi, uzak push ve veri/checkpoint yükleme yapma.
 - Mevcut testleri silme, kapsam dışlamalarıyla oynama.
 - Dersler `docs/NN_konu.md`, faz raporu `docs/faz_N_raporu.md`. Her faz sonunda README.md (İngilizce), README.tr.md, CHANGELOG, bu dosya ve dört durum belgesini güncelle.

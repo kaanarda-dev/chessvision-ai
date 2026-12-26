@@ -46,6 +46,25 @@ python -m chessvision --no-hud
 python -m chessvision --config .\config.yaml --monitor 1 --fps 30 --grayscale --no-hud
 ```
 
+## Faz 8.4.1 · Özelleşmiş veri kümesi
+
+[Rapor](docs/faz_8_4_1_raporu.md) · [Ders](docs/81_ozellesmis_model.md) · [Ayarlar](specialist.yaml)
+
+Tek tahta teması ve tek taş çizimi için veri toplar. Özelleşmiş model henüz yoktur. Studio yakalama kapalı açılır, görüntüyü yalnızca tuşa basınca alır. Devam eden maçlarda kullanmayın.
+
+```powershell
+& $py -m chessvision specialist reference --diagnose   # referansı çözümler, Model C'yi tanılar
+& $py -m chessvision specialist positions              # konum planı, PGN ve toplama kılavuzu
+& $py -m chessvision specialist collect --monitor 1    # Dataset Studio
+& $py -m chessvision specialist collect --purpose final  # ayrılmış 10 konum
+& $py -m chessvision specialist inspect                # kabul edilen tahtalar
+& $py -m chessvision specialist stats                  # ilerleme ve eksikler
+& $py -m chessvision specialist validate --export      # denetler, 64×64 sürüm üretir
+& $py -m chessvision specialist baseline               # şablon eşleştirme ve Model C
+```
+
+Veri `%LOCALAPPDATA%\ChessVision\specialist` klasöründe kalır.
+
 ## Faz 8.3 · Gerçek görüntü değerlendirmesi
 
 [Faz 8.3 raporu](docs/faz_8_3_raporu.md) · [Ders](docs/76_real_world_evaluation.md)
@@ -522,6 +541,18 @@ Sıra soldan uzaklık, üstten uzaklık, genişlik ve yüksekliktir. Başlangı�
 
 ```text
 src/chessvision/
+  specialist/
+    cli.py                         specialist komutları
+    settings.py                    specialist.yaml doğrulaması
+    positions.py                   Konum planı, PGN ve toplama kılavuzu
+    squares.py                     Zemin, silüet, vurgu ve alfa matlama
+    reference.py                   Referans çözümlemesi ve galeri
+    store.py                       Değişmez depo, revizyon, geri alma, denetim
+    coverage.py                    Kontrol listesi ve eksik birleşimler
+    export.py                      Konum düzeyinde bölme ve 64×64 sürüm
+    training_data.py               Tema koruyan artırma, standardizasyon
+    baseline.py                    Şablon eşleştirme, Model C, tanılama
+    studio.py, desktop.py, dialogs.py  Dataset Studio
   ml/
     cli.py                         model komutları
     training/cli.py                train komutları
@@ -788,7 +819,9 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 | 8.1 | Bağımsız test: ayrılmış 975 kare — uygulandı |
 | 8.2 | Görülmemiş taş stillerinde değerlendirme — uygulandı |
 | 8.3 | Gerçek satranç görüntülerinde değerlendirme — 0.8.0 sürümünde uygulandı |
-| 8.4 | Taş çizimi ve zemin çeşitliliğini artırma (önerildi) |
+| 8.4.1 | Tek temalı özelleşmiş veri kümesi araçları — uygulandı, tahtalar henüz toplanmadı |
+| 8.4.2 | Özelleşmiş model eğitimi ve kıyaslama |
+| 8.4 (genel) | Taş çizimi ve zemin çeşitliliğini artırma (önerildi) |
 | 9 | Gerçek zamanlı taş sınıflandırması |
 | 10 | Konumun yeniden oluşturulması ve FEN üretimi |
 | 11 | Stockfish entegrasyonu |

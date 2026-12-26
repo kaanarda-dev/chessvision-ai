@@ -1,5 +1,16 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış
+
+### Faz 8.4.1
+
+- `chessvision specialist` komutları eklendi: `reference`, `collect`, `positions`, `inspect`, `validate`, `stats`, `baseline`.
+- Specialist Dataset Studio: elle başlatılan yakalama, FEN ve PGN girişi, sınır ve etiket denetimi, onay, geri alma, kapsam takibi.
+- 31 eğitim ve 10 ayrılmış konumdan oluşan doğrulanmış plan, PGN ve Türkçe toplama kılavuzu.
+- Üzerine yazılmayan depo, konum düzeyinde bölme, 64×64 dışa aktarma ve tema koruyan artırma.
+- Model C referans ekranda tanılandı: 27 / 32 dolu, 32 / 32 boş kare. Yeni model eğitilmedi. [Rapor](docs/faz_8_4_1_raporu.md).
+- 81–84. dersler eklendi.
+
 ## 0.8.0 — 2026-12-26
 
 ### Faz 8.3

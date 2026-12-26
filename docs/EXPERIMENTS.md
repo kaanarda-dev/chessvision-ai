@@ -80,10 +80,17 @@ Referans `real_v1_6575c3f0`: 15 tam tahta (hepsi başlangıç konumu), 39 taş �
 | Tahta kenarından kırpılan görüntü tespiti bozar | Aynı sentetik tahta, 0–6 piksel kırpma |
 | Daha küçük bir ağ aynı sonucu verir | Kanal sayısı azaltılmış ağ, aynı protokol |
 
+## Faz 8.4.1 tanılama
+
+Model C, özelleşmiş temanın referans ekranında 27 / 32 dolu ve 32 / 32 boş kareyi doğru bildi. Görüntü 8.3'teki `boards_13` ile neredeyse aynı olduğundan yeni bir kanıt değildir. Şablon eşleştirme ve özelleşmiş CNN ölçülmedi, değerlendirme tahtası yok.
+
+Ölçümden önce yazılan hipotez: sabit temada şablon eşleştirme, eğitimde görülen boyutlarda Model C'den iyi olur. Görülmeyen boyutta üstünlüğü azalır.
+
 ## Karar kuralları
 
 - Pilotun test bölümü Faz 8.1'de kullanıldı. Yeni bir model için bağımsız test sayılmaz.
 - Sınıf başına 75 örnekte bir hata recall'u 1,33 puan değiştirir. Küçük farklar için en az üç tohum gerekir.
 - 8.2 stilleri eğitime alınırsa veya karar onlara bakılarak verilirse bağımsız ölçüm sayılmaz.
 - 8.3 görüntüleri eğitime alınmaz. Sonuçları görüldü, yeni bir modeli seçmek için kullanılırsa bağımsız sayılmaz.
+- Özelleşmiş verinin `final` oturumları yalnızca son ölçümde açılır. Referans ekranı eğitime girerse `boards_13` bağımsız sayılmaz.
 - Artırma ayarı sessizce değiştirilmez.

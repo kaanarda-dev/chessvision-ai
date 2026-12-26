@@ -48,7 +48,7 @@ Version 0.8.0. The project is **not production-ready**.
 - Three experiments with identical initial weights, sample order and learning rates
 - Resumable training that reproduces an uninterrupted run exactly on the same machine
 - Frozen references, stored raw outputs and a control condition that separates causes of error
-- 417 passing tests and 98% coverage, measured locally on 26 December 2026
+- 465 passing tests and 98% coverage, measured locally on 26 December 2026
 
 ## How it works
 
@@ -327,6 +327,23 @@ Each generation creates a new version folder, and later commands use the latest 
 
 **Weights and datasets are not in this repository.** They are generated locally with the commands above. A new pilot has a new version name, which is part of its seeds, so its images and results will not be identical to the reported ones.
 
+### Specialist dataset (Phase 8.4.1)
+
+The general model reads new piece designs poorly. A separate model for **one** board theme is planned. This phase adds the tools to collect its data. No specialist model exists yet, and no accuracy is claimed.
+
+```powershell
+& $py -m chessvision specialist reference --image board.png   # geometry, colors, gallery
+& $py -m chessvision specialist positions                     # 31 + 10 verified positions, PGN, guide
+& $py -m chessvision specialist collect                       # Dataset Studio, opens with capture off
+& $py -m chessvision specialist stats
+& $py -m chessvision specialist validate --export
+& $py -m chessvision specialist baseline
+```
+
+Every board needs a legal FEN and a manual review. Accepted files are never overwritten. Positions are split before augmentation, and ten positions are reserved for the final measurement. Use it with analysis boards and finished games, not during live games. Screenshots stay on your computer.
+
+Settings are in [specialist.yaml](specialist.yaml). Details in Turkish: [Phase 8.4.1 report](docs/faz_8_4_1_raporu.md).
+
 ### Reproducibility
 
 - Seeds, dataset signature, settings, package versions and model fingerprints are stored with each run.
@@ -394,7 +411,9 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 | 8.1 | Reserved synthetic test split | Done |
 | 8.2 | Unseen piece styles and themes | Done |
 | 8.3 | Real screenshots | Done |
-| 8.4 | More original piece designs and textures, several seeds | Proposed |
+| 8.4.1 | Single-theme specialist dataset tools | Tools done, boards not collected yet |
+| 8.4.2 | Specialist model training and comparison | Planned |
+| 8.4 (general) | More original piece designs and textures, several seeds | Proposed |
 | 9–10 | Real-time classification and FEN reconstruction | Planned |
 | 11–12 | Stockfish analysis and visual explanations | Planned |
 | 13–15 | Automation in permitted training environments, AI coach, packaging | Planned |
