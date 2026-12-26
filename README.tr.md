@@ -821,7 +821,7 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 | 8.1 | Bağımsız test: ayrılmış 975 kare — uygulandı |
 | 8.2 | Görülmemiş taş stillerinde değerlendirme — uygulandı |
 | 8.3 | Gerçek satranç görüntülerinde değerlendirme — 0.8.0 sürümünde uygulandı |
-| 8.4.1 | Tek temalı özelleşmiş veri kümesi araçları — uygulandı, veri toplanıyor |
+| 8.4.1 | Tek temalı özelleşmiş veri kümesi araçları — uygulandı, veri yerelde toplandı |
 | 8.4.2 | Özelleşmiş model eğitimi ve kıyaslama |
 | 8.4 (genel) | Taş çizimi ve zemin çeşitliliğini artırma (önerildi) |
 | 9 | Gerçek zamanlı taş sınıflandırması |

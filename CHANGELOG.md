@@ -9,7 +9,7 @@
 - 31 eğitim ve 10 ayrılmış konumdan oluşan doğrulanmış plan, PGN ve Türkçe toplama kılavuzu.
 - `specialist render`: onaylı gerçek tahtalardan kesilen taşlarla kalan eğitim konumlarını çizer. Çizimler ayrı işaretlidir, yalnızca eğitime girer.
 - Üzerine yazılmayan depo, konum düzeyinde bölme, 64×64 dışa aktarma ve tema koruyan artırma.
-- Model C referans ekranda tanılandı: 27 / 32 dolu, 32 / 32 boş kare. Yeni model eğitilmedi. [Rapor](docs/faz_8_4_1_raporu.md).
+- Model C referans ekranda tanılandı: 27 / 32 dolu, 32 / 32 boş kare. 16 gerçek ve 25 çizilmiş tahtayla ilk yerel sürüm üretildi. Yeni model eğitilmedi. [Rapor](docs/faz_8_4_1_raporu.md).
 - 81–84. dersler eklendi.
 
 ## 0.8.0 — 2026-12-26

@@ -2,7 +2,7 @@
 
 Dijital satranç tahtasını ekran görüntüsünden anlayan masaüstü uygulaması. Hedef: tahtayı bul, 64 kareyi çıkar, kendi CNN'imizle taşları tanı, FEN üret, eğitsel analiz sun. İnsanlar arası maçlarda gizli yardım hedef dışıdır.
 
-- **Sürüm:** 0.8.0 · **Faz:** 8.4.1 (tek temalı özelleşmiş veri) yazılımı tamamlandı, veri toplanıyor, 8.4.2 eğitimi başlamadı. Model C, epoch 28: sentetik bilinen stillerde hatasız, 15 gerçek tahtada taşların %77'si, uçtan uca %60'ı, **0 tam tahta**. Hepsi başlangıç konumu, genel oyun başarısı değildir.
+- **Sürüm:** 0.8.0 · **Faz:** 8.4.1 (tek temalı özelleşmiş veri) tamamlandı (`specialist_v1_7341191cc44c`), 8.4.2 eğitimi başlamadı. Model C, epoch 28: sentetik bilinen stillerde hatasız, 15 gerçek tahtada taşların %77'si, uçtan uca %60'ı, **0 tam tahta**. Hepsi başlangıç konumu, genel oyun başarısı değildir.
 - **Güncel durum:** @docs/PROJECT_STATUS.md
 - Yol haritası: `docs/ROADMAP.md` · Deneyler: `docs/EXPERIMENTS.md` · Mimari: `docs/ARCHITECTURE.md`
 

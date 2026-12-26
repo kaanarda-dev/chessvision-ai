@@ -2,7 +2,7 @@
 
 26 Aralık 2026 · Sürüm 0.8.0 (yayımlanmamış ek)
 
-**Sonuç.** Tek tema ve tek taş çizimi için veri toplama aracı, konum planı, denetimli depo ve eğitim hazırlığı tamamlandı. **Durum:** 4 gerçek tahta kabul edildi, 22 eğitim konumu bu tahtalardan kesilen taşlarla çizildi. Vurgulu tahta, ikinci boyut, doğrulama ve son ölçüm tahtaları eksik. Yeni model eğitilmedi, ChessVisionNetV1 ve önceki veriler değişmedi.
+**Sonuç.** Tek tema ve tek taş çizimi için veri toplama aracı, konum planı, denetimli depo ve eğitim hazırlığı tamamlandı. **Durum:** veri toplandı ve `specialist_v1_7341191cc44c` sürümü üretildi (`training_ready: true`). 16 gerçek tahta var: 5 eğitim, 1 doğrulama, 10 son ölçüm. 25 eğitim konumu çizildi. Yeni model eğitilmedi, ChessVisionNetV1 ve önceki veriler değişmedi.
 
 ## Kapsam
 
@@ -105,11 +105,11 @@ Proje sahibi, kalan eğitim konumlarının bilgisayarda çizilmesini onayladı. 
 
 | Denetim | Sonuç |
 |---|---|
-| Dört gerçek tahtanın yeniden çizimi, ortalama fark | 0,068–0,072 gri düzeyi |
+| Beş gerçek tahtanın yeniden çizimi, ortalama fark | 0,068–0,072 gri düzeyi |
 | 10 düzeyden çok sapan piksel | %0,02 |
-| Çizilen konum | 22 |
-| Bekleyen konum | 5 vurgulu, vurgu rengi henüz ölçülmedi |
-| Eğitimde farklı kare | 82, bunun 26'sı çizimden |
+| Çizilen konum | 25, 3'ü vurgulu |
+| Ölçülen vurgu rengi | açık (245, 246, 130), koyu (185, 202, 67) |
+| Eğitimde farklı kare | 93, bunun 31'i çizimden |
 
 Karşılaştırma, matların kesildiği tahtalarla yapıldı. Çizimin sadakatini gösterir, modelin başarısını göstermez.
 
@@ -150,9 +150,19 @@ Kabul edilen dosyanın üzerine yazılmaz. Düzeltme yeni revizyondur. Geri alma
 
 `specialist baseline`, şablon eşleştirmeyi ve Model C'yi aynı karelerde ölçer. Şablonlar yalnızca eğitim tahtalarından gelir. Yöntem FEN'i veya satranç kurallarını görmez. Ayrılmış tahtalar için `--final` gerekir. **Değerlendirme tahtası olmadığından sonuç yoktur.** Şablon eşleştirme bu temada güçlü bir rakip olabilir. Bu bir beklentidir, ölçülmedi.
 
-## Sizin adımlarınız
+## Üretilen sürüm
 
-Başlangıç konumu, `opening_03`, `middlegame_01` ve `endgame_01` alındı, 22 konum çizildi. Kalan: vurgulu tahtalar, ikinci bir tahta boyutu ve son ölçüm.
+| Bölüm | Gerçek tahta | Çizilmiş tahta | Kare | Boyut |
+|---|---:|---:|---:|---|
+| Eğitim | 5 | 25 | 93 farklı (1.920 kullanım) | 744×744 |
+| Doğrulama | 1 | 0 | 64 | 520×520 |
+| Son ölçüm | 10 | 0 | 640 | 640×640 |
+
+Bölümler arasında ortak konum, oyun veya görüntü yok. Doğrulama ve son ölçüm karelerinin hiçbiri eğitimde birebir bulunmuyor, çünkü boyutlar farklı. Yakın benzerler ise beklendiği gibi çok (bölümler arası 8.659 çift).
+
+## Toplama adımları
+
+Veri toplandı. Adımlar yeni bir sürüm için saklanır.
 
 1. Studio'da **L** ile `reference.png` dosyasını açın, **S**, **V**, **V**, **ENTER**.
 2. İzinli bir analiz tahtasında aynı tema ve taşları seçin. **R** ile alanı, dört yanda birkaç piksel boşlukla çizin.
@@ -179,4 +189,4 @@ Başlangıç konumu, `opening_03`, `middlegame_01` ve `endgame_01` alındı, 22 
 
 ## Faz 8.4.2 için durum
 
-Yazılım hazır, **veri hazır değil**. Eğitim, `validate --export` çıktısında `training_ready: true` görüldükten ve ayarlar önceden yazıldıktan sonra başlamalıdır.
+Yazılım ve veri hazır. Eğitim ayarları ve seçim kuralı, eğitimden önce yazılmalıdır. Doğrulama tek tahtadır, bu yüzden model seçimi için zayıftır. Son ölçüm bölümü henüz hiçbir modelle açılmadı.

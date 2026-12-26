@@ -412,7 +412,7 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 | 8.1 | Reserved synthetic test split | Done |
 | 8.2 | Unseen piece styles and themes | Done |
 | 8.3 | Real screenshots | Done |
-| 8.4.1 | Single-theme specialist dataset tools | Tools done, collection in progress |
+| 8.4.1 | Single-theme specialist dataset tools | Done, dataset collected locally |
 | 8.4.2 | Specialist model training and comparison | Planned |
 | 8.4 (general) | More original piece designs and textures, several seeds | Proposed |
 | 9–10 | Real-time classification and FEN reconstruction | Planned |

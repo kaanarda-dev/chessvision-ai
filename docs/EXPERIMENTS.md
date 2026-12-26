@@ -82,7 +82,7 @@ Referans `real_v1_6575c3f0`: 15 tam tahta (hepsi başlangıç konumu), 39 taş �
 
 ## Faz 8.4.1 tanılama
 
-Model C, özelleşmiş temanın referans ekranında 27 / 32 dolu ve 32 / 32 boş kareyi doğru bildi. Görüntü 8.3'teki `boards_13` ile neredeyse aynı olduğundan yeni bir kanıt değildir. Şablon eşleştirme ve özelleşmiş CNN ölçülmedi, değerlendirme tahtası yok.
+Model C, özelleşmiş temanın referans ekranında 27 / 32 dolu ve 32 / 32 boş kareyi doğru bildi. Görüntü 8.3'teki `boards_13` ile neredeyse aynı olduğundan yeni bir kanıt değildir. Şablon eşleştirme ve özelleşmiş CNN henüz ölçülmedi. Veri `specialist_v1_7341191cc44c`: eğitim 744, doğrulama 520, son ölçüm 640 piksellik tahtalar.
 
 Ölçümden önce yazılan hipotez: sabit temada şablon eşleştirme, eğitimde görülen boyutlarda Model C'den iyi olur. Görülmeyen boyutta üstünlüğü azalır.
 
