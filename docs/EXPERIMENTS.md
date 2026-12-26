@@ -78,6 +78,8 @@ Referans `real_v1_6575c3f0`: 15 tam tahta (hepsi başlangıç konumu), 39 taş �
 | Haçlı ve iki loblu şah çizimi eklemek şah recall'unu düzeltir | Yalnızca şah çizimleri eklenmiş veri sürümü, yeni ölçüm stilleri |
 | STANDARD artırma dokulu boş karelerde hayalet taşı artırır | Aynı dokular, A ve C, en az üç tohum |
 | Tahta kenarından kırpılan görüntü tespiti bozar | Aynı sentetik tahta, 0–6 piksel kırpma |
+| Özel model ve şablon 320–500 piksellik gerçek tahtalarda hata yapmaya başlar | Yeni gerçek görüntüler, önceden dondurulmuş aynı modeller |
+| Sıfırdan eğitimdeki erken düşüşler yüksek öğrenme oranından gelir | Isınmalı plan, aynı üç tohum |
 | Daha küçük bir ağ aynı sonucu verir | Kanal sayısı azaltılmış ağ, aynı protokol |
 
 ## Faz 8.4.1 tanılama
@@ -86,8 +88,24 @@ Model C, özelleşmiş temanın referans ekranında 27 / 32 dolu ve 32 / 32 boş
 
 Ölçümden önce yazılan hipotez: sabit temada şablon eşleştirme, eğitimde görülen boyutlarda Model C'den iyi olur. Görülmeyen boyutta üstünlüğü azalır.
 
+## Faz 8.4.2 · Özel model
+
+Deney `phase842_20261226_184525_8ef216`. Protokol eğitimden, seçim son ölçümden önce donduruldu. On ayrılmış gerçek tahta (640 kare, 84 farklı, 640 piksel) bir kez açıldı.
+
+| Yöntem | Doğrulama (64 kare) | Son ölçüm | Eksiksiz tahta |
+|---|---:|---:|---:|
+| Model C | ölçülmedi | 607 / 640 | 0 / 10 |
+| Sıfırdan, tohum 42, 123, 2026 | 64, 64, 64 | 640, 640, 640 | 10, 10, 10 |
+| İnce ayar, tohum 42, 123, 2026 | 64, 64, 64 | 640, 640, 640 | 10, 10, 10 |
+| Şablon eşleştirme (MSE) | 64 | 640 | 10 |
+
+**Hipotezin sonucu.** Şablon eşleştirme Model C'den iyi çıktı. İkinci yarı doğrulanmadı: eğitimde görülmeyen 520 ve 640 pikselde de hatasız kaldı. Farkın daha küçük boyutta ortaya çıkıp çıkmadığı ölçülmedi.
+
+**Yorum.** Özel yöntemler tavandadır, birbirlerine göre sıralanamaz. Ayrıntı: [Faz 8.4.2 raporu](faz_8_4_2_raporu.md).
+
 ## Karar kuralları
 
+- 8.4.2'nin on tahtası kullanıldı. Yeni bir özel model için yeni ayrılmış tahtalar gerekir.
 - Pilotun test bölümü Faz 8.1'de kullanıldı. Yeni bir model için bağımsız test sayılmaz.
 - Sınıf başına 75 örnekte bir hata recall'u 1,33 puan değiştirir. Küçük farklar için en az üç tohum gerekir.
 - 8.2 stilleri eğitime alınırsa veya karar onlara bakılarak verilirse bağımsız ölçüm sayılmaz.

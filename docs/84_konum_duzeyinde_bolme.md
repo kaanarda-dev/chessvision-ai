@@ -40,4 +40,4 @@ Eğitimde aynı kare bir kez saklanır, kaç kez geçtiği `occurrences` alanın
 1. Taş görüntüsü konuma bağlı değildir, sabit temada piksel piksel aynıdır. 2. Tahta başına 64 kare gerekir, yoksa tam tahta doğruluğu hesaplanamaz.
 </details>
 
-[Önceki ders](83_insan_onayli_veri_toplama.md) · [Faz 8.4.1 raporu](faz_8_4_1_raporu.md)
+[Önceki ders](83_insan_onayli_veri_toplama.md) · [Sonraki ders](85_transfer_ogrenme_ve_ince_ayar.md)

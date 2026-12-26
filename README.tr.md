@@ -66,6 +66,22 @@ Tek tahta teması ve tek taş çizimi için veri toplar. Özelleşmiş model hen
 
 Veri `%LOCALAPPDATA%\ChessVision\specialist` klasöründe kalır.
 
+## Faz 8.4.2 · Özelleşmiş model
+
+[Rapor](docs/faz_8_4_2_raporu.md) · [Ders](docs/85_transfer_ogrenme_ve_ince_ayar.md)
+
+```powershell
+& $py -m chessvision specialist train             # protokolü dondurur, altı ağı eğitir, seçer
+& $py -m chessvision specialist train --resume    # yarım kalan deneyi sürdürür
+& $py -m chessvision specialist evaluate --final  # ayrılmış tahtaları bir kez açar
+& $py -m chessvision specialist evaluate          # saklanan sonucu gösterir
+& $py -m chessvision specialist benchmark         # test dışı görüntülerde süre
+& $py -m chessvision specialist report            # yerel grafikler ve tablolar
+& $py -m chessvision specialist results           # Specialist Evaluation Inspector
+```
+
+On ayrılmış gerçek tahtada altı özel ağ ve şablon eşleştirme 640 / 640 kare ve 10 / 10 tahta, Model C 607 / 640 kare ve 0 / 10 tahta doğru okudu. Sonuç tek tema ve tek boyut içindir, genelleme garantisi değildir.
+
 ## Faz 8.3 · Gerçek görüntü değerlendirmesi
 
 [Faz 8.3 raporu](docs/faz_8_3_raporu.md) · [Ders](docs/76_real_world_evaluation.md)
@@ -554,9 +570,12 @@ src/chessvision/
     rendering.py                   Kesilen taşlarla eğitim tahtası çizimi
     training_data.py               Tema koruyan artırma, standardizasyon
     baseline.py                    Şablon eşleştirme, Model C, tanılama
+    matching.py                    MSE, NCC ve siluet ölçüleri, ölçü seçimi
+    viewer.py                      Specialist Evaluation Inspector
     studio.py, desktop.py, dialogs.py  Dataset Studio
   ml/
     cli.py                         model komutları
+    specialist/                    Protokol, eğitim, seçim, son ölçüm, hız, rapor
     training/cli.py                train komutları
     training/optimizer.py          Ağırlık azaltma grupları ve kosinüs takvimi
     training/trainer.py            Eğitim ve değerlendirme döngüleri
@@ -822,7 +841,7 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 | 8.2 | Görülmemiş taş stillerinde değerlendirme — uygulandı |
 | 8.3 | Gerçek satranç görüntülerinde değerlendirme — 0.8.0 sürümünde uygulandı |
 | 8.4.1 | Tek temalı özelleşmiş veri kümesi araçları — uygulandı, veri yerelde toplandı |
-| 8.4.2 | Özelleşmiş model eğitimi ve kıyaslama |
+| 8.4.2 | Özelleşmiş model eğitimi ve kıyaslama — tamamlandı, tek tema |
 | 8.4 (genel) | Taş çizimi ve zemin çeşitliliğini artırma (önerildi) |
 | 9 | Gerçek zamanlı taş sınıflandırması |
 | 10 | Konumun yeniden oluşturulması ve FEN üretimi |

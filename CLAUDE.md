@@ -2,7 +2,7 @@
 
 Dijital satranç tahtasını ekran görüntüsünden anlayan masaüstü uygulaması. Hedef: tahtayı bul, 64 kareyi çıkar, kendi CNN'imizle taşları tanı, FEN üret, eğitsel analiz sun. İnsanlar arası maçlarda gizli yardım hedef dışıdır.
 
-- **Sürüm:** 0.8.0 · **Faz:** 8.4.1 (tek temalı özelleşmiş veri) tamamlandı (`specialist_v1_7341191cc44c`), 8.4.2 eğitimi başlamadı. Model C, epoch 28: sentetik bilinen stillerde hatasız, 15 gerçek tahtada taşların %77'si, uçtan uca %60'ı, **0 tam tahta**. Hepsi başlangıç konumu, genel oyun başarısı değildir.
+- **Sürüm:** 0.8.0 · **Faz:** 8.4.2 (tek temalı özel model) tamamlandı, Faz 9 başlamadı. Ayrılmış 10 gerçek tahtada altı özel ağ ve şablon eşleştirme 640 / 640 kare, 10 / 10 tahta, Model C 0 / 10 tahta. Tek tema ve boyut, 84 farklı kare, genelleme garantisi değil. Genel Model C, epoch 28, 8.3'te: sentetik bilinen stillerde hatasız, 15 gerçek tahtada taşların %77'si, uçtan uca %60'ı, **0 tam tahta**. Hepsi başlangıç konumu.
 - **Güncel durum:** @docs/PROJECT_STATUS.md
 - Yol haritası: `docs/ROADMAP.md` · Deneyler: `docs/EXPERIMENTS.md` · Mimari: `docs/ARCHITECTURE.md`
 
@@ -26,7 +26,7 @@ $py = '.\.venv\Scripts\python.exe'
 & $py -m chessvision train --help        # Faz 7
 & $py -m chessvision evaluate styles --help  # Faz 8.2
 & $py -m chessvision evaluate real --help    # Faz 8.3
-& $py -m chessvision specialist --help       # Faz 8.4.1, collect hazır durumda açılır
+& $py -m chessvision specialist --help       # Faz 8.4, train / evaluate / results 8.4.2'dir
 & $py -m pytest -q                       # testler, GPU yoksa GPU testleri atlanır
 & $py -m ruff check . ; & $py -m ruff format --check . ; & $py -m pip check
 ```
@@ -35,7 +35,7 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 
 ## Kaynak kod
 
-`src/chessvision/`: `capture`, `processing`, `detection`, `grid`, `visualization`, `dataset`, `augmentation`, `core`, `evaluation`, `specialist`, `ml` (`core`, `models`, `data`, `diagnostics`, `training`). Ayarlar: `config.yaml`, `augmentation.yaml`, `ml.yaml`, `specialist.yaml`. PyTorch yalnızca `ml` içinde içe aktarılır, diğer komutlar onsuz çalışmalıdır.
+`src/chessvision/`: `capture`, `processing`, `detection`, `grid`, `visualization`, `dataset`, `augmentation`, `core`, `evaluation`, `specialist`, `ml` (`core`, `models`, `data`, `diagnostics`, `training`, `specialist`). Ayarlar: `config.yaml`, `augmentation.yaml`, `ml.yaml`, `specialist.yaml`. PyTorch yalnızca `ml` içinde içe aktarılır, diğer komutlar onsuz çalışmalıdır.
 
 ## Veri
 
@@ -57,7 +57,7 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 - Gerçek ekran görüntüleri (`external_data`, `evaluations\real`) ve onlardan üretilen her resim yerel kalır: Git, CI, sürüm dosyası ve belgelere koyma, eğitimde kullanma. Belgelere yalnızca sayı içeren grafik girer. Dondurulmuş `real_v1` referansını değiştirme.
 - 8.3 sonuçları görüldü. Bu görüntülerle seçilen bir model için bağımsız ölçüm sayılmazlar.
 - Özelleşmiş veri `%LOCALAPPDATA%\ChessVision\specialist` klasöründedir, Git'e girmez. Kabul edilen dosyaları elle değiştirme, düzeltme yeni revizyondur. Kullanıcı adına tahta kabul etme. Çizilmiş tahtalar (`rendered`) yalnızca eğitime girer, gerçek görüntü diye sayma.
-- `final` oturumlarını yalnızca son ölçümde aç (`baseline --final`). Referans ekranı 8.3'teki `boards_13` ile neredeyse aynıdır, eğitime girerse o tahta bağımsız sayılmaz.
+- 8.4.2'nin on `final` tahtası bir kez açıldı (`specialist/experiments/final_access.json`). Defteri silme, yeni model için yeni tahta gerekir. Referans ekranı 8.3'teki `boards_13` ile neredeyse aynıdır, eğitime girerse o tahta bağımsız sayılmaz.
 - Veri imzası veya denetim hatasını atlatma, nedenini bul.
 - Sürüm yükseltirken `dataset_builder.COMPATIBLE` listesini, `pyproject.toml` ve `config.yaml` sürümünü birlikte güncelle, sonra `pip install --no-deps -e .` çalıştır.
 
@@ -67,6 +67,7 @@ Testleri hızlandırmak için `tests/ml` ile kalan testleri ayrı süreçlerde �
 - Sıra ve artırma `(seed, version, sample, epoch)` ile belirlenir. Her epoch'tan önce `loader.sampler.set_epoch(n)` çağır.
 - GitHub deposu `kaanarda-dev/chessvision-ai`, ana dal `main`. Commit e-postası depoya özel noreply adresidir, kişisel adres kullanma. Gönderimden önce kullanıcı onayı al. CI Windows'ta CPU ile çalışır.
 - Checkpoint'ler git dışındadır: `experiments/<çalışma>/<deney>/{best,last}.pt`. `kind="diagnostic"` üretim modeli değildir.
+- Özel ağlar `specialist/experiments/phase842_*` içindedir. `protocol.json` ve `selection.json` özetle korunur, elle değiştirme. İnce ayar modeli Model C'nin normalizasyonunu kullanır, doğru değeri checkpoint'ten al.
 - `train --all` yeni bir çalışma başlatır. Yarım kalanı `--resume` ile sürdür, tamamlananı yineleme.
 - Deneyler yalnızca artırma profilinde farklılaşır. Sonuç görüldükten sonra ayar değiştirme, yeni hipotezi `docs/EXPERIMENTS.md` içine yaz.
 

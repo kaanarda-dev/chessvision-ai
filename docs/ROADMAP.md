@@ -16,7 +16,7 @@ Durum yalnızca yapılmış ve doğrulanmış işe göre güncellenir. Ayrıntı
 | 8.2 | Görülmemiş taş stili değerlendirmesi | Tamamlandı. Yeni çizimde C dolu karelerin %82'sini, tahtaların %20–22'sini doğru bildi ([rapor](faz_8_2_raporu.md)) |
 | 8.3 | Gerçek görüntü değerlendirmesi | Tamamlandı (0.8.0). C taşların %77'sini, uçtan uca %60'ını doğru bildi, 15 tahtada 0 tam okuma ([rapor](faz_8_3_raporu.md)) |
 | 8.4.1 | Tek temalı özelleşmiş veri: Studio, konum planı, depo, eğitim hazırlığı | Tamamlandı, 16 gerçek ve 25 çizilmiş tahta ([rapor](faz_8_4_1_raporu.md)) |
-| 8.4.2 | ChessVisionNetSpecialistV1 eğitimi, şablon eşleştirme ve Model C ile kıyas | Başlanmadı, veri hazır |
+| 8.4.2 | Tek tema için sıfırdan eğitim ve ince ayar, şablon eşleştirme ve Model C ile kıyas | Tamamlandı, ayrılmış 10 tahtada 10 / 10, Model C 0 / 10 ([rapor](faz_8_4_2_raporu.md)) |
 | 8.4 (genel) | Genel modelin genellemesi: yeni özgün taş çizimleri, dokulu zeminler, en az üç tohum | Önerildi, başlanmadı |
 | 9 | Gerçek zamanlı taş sınıflandırma | Planlandı |
 | 10 | Tahta konumu ve FEN üretimi | Planlandı |

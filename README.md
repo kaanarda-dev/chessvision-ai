@@ -48,7 +48,7 @@ Version 0.8.0. The project is **not production-ready**.
 - Three experiments with identical initial weights, sample order and learning rates
 - Resumable training that reproduces an uninterrupted run exactly on the same machine
 - Frozen references, stored raw outputs and a control condition that separates causes of error
-- 469 passing tests and 98% coverage, measured locally on 26 December 2026
+- 493 passing tests and 98% coverage, measured locally on 26 December 2026
 
 ## How it works
 
@@ -327,9 +327,9 @@ Each generation creates a new version folder, and later commands use the latest 
 
 **Weights and datasets are not in this repository.** They are generated locally with the commands above. A new pilot has a new version name, which is part of its seeds, so its images and results will not be identical to the reported ones.
 
-### Specialist dataset (Phase 8.4.1)
+### Specialist dataset and model (Phase 8.4)
 
-The general model reads new piece designs poorly. A separate model for **one** board theme is planned. This phase adds the tools to collect its data. No specialist model exists yet, and no accuracy is claimed.
+The general model reads new piece designs poorly. These tools collect data for **one** board theme and train a separate model for it.
 
 ```powershell
 & $py -m chessvision specialist reference --image board.png   # geometry, colors, gallery
@@ -338,12 +338,25 @@ The general model reads new piece designs poorly. A separate model for **one** b
 & $py -m chessvision specialist render                        # draws remaining training positions, marked as drawn
 & $py -m chessvision specialist stats
 & $py -m chessvision specialist validate --export
-& $py -m chessvision specialist baseline
+& $py -m chessvision specialist train                         # freezes a protocol, trains six runs, selects
+& $py -m chessvision specialist evaluate --final              # opens the reserved boards, works once
+& $py -m chessvision specialist results                       # inspector with stored predictions
 ```
 
 Every board needs a legal FEN and a manual review. Accepted files are never overwritten. Positions are split before augmentation, and ten positions are reserved for the final measurement. Use it with analysis boards and finished games, not during live games. Screenshots stay on your computer.
 
-Settings are in [specialist.yaml](specialist.yaml). Details in Turkish: [Phase 8.4.1 report](docs/faz_8_4_1_raporu.md).
+One measurement on ten reserved real boards of this theme (640 squares, 84 of them different, 640 px wide):
+
+| Method | Squares | Pieces | Exact boards |
+|---|---:|---:|---:|
+| General model C | 607 / 640 | 186 / 219 | 0 / 10 |
+| Trained from scratch, each of 3 seeds | 640 / 640 | 219 / 219 | 10 / 10 |
+| Fine-tuned from model C, each of 3 seeds | 640 / 640 | 219 / 219 | 10 / 10 |
+| Template matching | 640 / 640 | 219 / 219 | 10 / 10 |
+
+This holds for one theme, one piece design and one board size. Ten boards do not prove general or error-free recognition, and they cannot rank the specialist methods.
+
+Settings are in [specialist.yaml](specialist.yaml). Details in Turkish: [dataset](docs/faz_8_4_1_raporu.md), [model](docs/faz_8_4_2_raporu.md).
 
 ### Reproducibility
 
@@ -413,7 +426,7 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 | 8.2 | Unseen piece styles and themes | Done |
 | 8.3 | Real screenshots | Done |
 | 8.4.1 | Single-theme specialist dataset tools | Done, dataset collected locally |
-| 8.4.2 | Specialist model training and comparison | Planned |
+| 8.4.2 | Specialist model training and comparison | Done, one theme only |
 | 8.4 (general) | More original piece designs and textures, several seeds | Proposed |
 | 9–10 | Real-time classification and FEN reconstruction | Planned |
 | 11–12 | Stockfish analysis and visual explanations | Planned |

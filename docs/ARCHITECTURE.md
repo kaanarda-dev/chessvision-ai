@@ -92,6 +92,18 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 
 **Artırma yeniden yazılmadı.** `training_data`, Faz 5'in `augment` işlevini daha yumuşak ayarla çağırır. Yalnızca zemin değiştirme yenidir.
 
+## Faz 8.4.2 kararları
+
+**Faz 7 döngüsü yeniden kullanıldı.** `ml/specialist`, eğitim adımı, optimizer grupları, checkpoint ve metrikleri `ml/training`'den alır. Yeni olan yalnızca protokol, sınıf dengeli sıra, seçim ve tek seferlik ölçümdür.
+
+**Protokol ve seçim özetle dondurulur.** Her okuma SHA-256 özetini denetler. Değişen dosya reddedilir.
+
+**Son ölçümün tek kapısı.** `campaign.measure`, dondurulmuş dosyaları denetler, `final_access.json` defterine yazar, sonra tahtaları açar. Aynı veri imzasıyla ikinci bir deney veya `baseline --final` reddedilir.
+
+**Normalizasyon stratejiye bağlıdır.** İnce ayar Model C'nin, sıfırdan eğitim özelleşmiş verinin istatistiklerini kullanır. Doğru değer checkpoint içindedir.
+
+**Çalışan süreç yok.** 93 kare bellekte tutulur, Windows'ta worker açılış maliyeti oluşmaz.
+
 ## Sürüm uyumluluğu
 
 `dataset_builder.COMPATIBLE`, eski uygulama sürümüyle üretilmiş veriyi hangi sürümlerin okuyabileceğini listeler. Çizici, sınıf sözleşmesi veya üretim planı değişmediyse yeni sürüm yükseltilirken buraya çift eklenmelidir. Eklenmezse pilot reddedilir.

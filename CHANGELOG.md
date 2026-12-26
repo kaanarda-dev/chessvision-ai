@@ -2,6 +2,14 @@
 
 ## Yayımlanmamış
 
+### Faz 8.4.2
+
+- `specialist train`, `evaluate`, `benchmark`, `report` ve `results` komutları eklendi. Protokol ve seçim özetle dondurulur, ayrılmış tahtalar bir kez açılır.
+- Tek tema için altı ağ eğitildi (sıfırdan ve Model C'den ince ayar, üçer tohum). Sınıf dengeli örnekleme ve üç ölçülü şablon eşleştirme eklendi.
+- On ayrılmış gerçek tahtada altı ağ ve şablon 640 / 640 kare ve 10 / 10 tahta, Model C 607 / 640 kare ve 0 / 10 tahta. Tek tema ve tek boyut için geçerlidir. [Rapor](docs/faz_8_4_2_raporu.md).
+- Specialist Evaluation Inspector eklendi. Model C dosyası değişmedi.
+- 85–89. dersler eklendi.
+
 ### Faz 8.4.1
 
 - `chessvision specialist` komutları eklendi: `reference`, `collect`, `positions`, `inspect`, `validate`, `stats`, `baseline`.
