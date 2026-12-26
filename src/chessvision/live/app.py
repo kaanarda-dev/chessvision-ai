@@ -51,12 +51,18 @@ class LiveApp:
     """One window on the main thread. All slow work happens in the controller."""
 
     def __init__(
-        self, controller: Controller, folder=None, replay=False, position=(40, 20)
+        self,
+        controller: Controller,
+        folder=None,
+        replay=False,
+        position=(40, 20),
+        tracking=None,
     ):
         self.controller, self.folder = controller, folder or snapshots()
         self.replay, self.position = replay, position
         self.window = f"ChessVision-Live-{os.getpid()}"
         self.options = Options()
+        self.tracking, self._told = tracking, 0  # A TrackingPanel or None.
         self.system = Performance()
         self.selection: Selection | None = None
         self.placed = self.canvas = self.hwnd = None
@@ -96,7 +102,16 @@ class LiveApp:
     def _mouse(self, event: int, x: int, y: int, flags: int, data: object) -> None:
         if self.selection is not None:
             self.selection.mouse(event, x, y, flags, data)
+            return
+        panel = self.tracking
+        if panel and event == cv2.EVENT_MOUSEWHEEL:
+            panel.wheel(flags < 0)
         elif event == cv2.EVENT_LBUTTONDOWN:
+            if panel:
+                if text := panel.click(x, y):
+                    self.notify(text)
+                if panel.page or y < 72:
+                    return
             name = square_under(self.controller.view(), self.placed, x, y)
             if name:
                 same = self.options.selected == name
@@ -188,6 +203,12 @@ class LiveApp:
                 self.selection = None
                 self.notify("Selection cancelled. Press SPACE to start.")
             return True
+        if self.tracking:
+            used, text = self.tracking.key(key)
+            if text:
+                self.notify(text)
+            if used:
+                return True
         if key in ("q", "\x1b"):
             if perf_counter() - self.leaving < 2.5:
                 return False
@@ -214,7 +235,7 @@ class LiveApp:
             self._monitor()
         elif key == "t":
             control.reset()
-            self.notify("Tracking was reset.")
+            self.notify("The board is read again. The game is kept.")
         elif key == "m":
             backend, device = control.switch()
             self.notify(f"Backend: {backend}, {device}")
@@ -244,6 +265,9 @@ class LiveApp:
         if self.selection is not None:
             return self.selection.render()
         view, now = self.controller.view(), perf_counter()
+        if self.tracking and self.tracking.service.notice[0] != self._told:
+            self._told, note, failed = self.tracking.service.notice
+            self.notify(note[:150], 6, AMBER if failed else MINT)
         if self.excluded and not view.running:
             self._exclude(False)  # Capture stopped by itself.
         text, color = self.message if now < self.expiry else "", self.color
@@ -255,6 +279,17 @@ class LiveApp:
             text, color = view.notice, AMBER
         elif not text and view.state.state is State.SEARCHING and view.running:
             text = "No board yet. It must be fully visible, with a little space around."
+        if self.tracking and self.tracking.page:
+            self.placed = None
+            self.canvas = self.tracking.compose(
+                view,
+                self.controller.orientation,
+                self._where(),
+                text,
+                color,
+                self.replay,
+            )
+            return self.canvas
         stats = self.controller.stats.snapshot()
         self.canvas, self.placed = compose(
             view,
@@ -266,6 +301,8 @@ class LiveApp:
             color,
             self.replay,
         )
+        if self.tracking:
+            self.tracking.tabs(self.canvas)
         return self.canvas
 
     def step(self) -> bool:
@@ -304,6 +341,8 @@ class LiveApp:
                     self.notify(str(exc)[:150], 6, RED)
         finally:
             self.controller.close()
+            if self.tracking:
+                self.tracking.close()
             cv2.destroyAllWindows()
 
 

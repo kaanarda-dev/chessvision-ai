@@ -1,0 +1,634 @@
+"""Draw the tracking pages. Reads snapshots only and changes nothing.
+
+Every page function returns clickable areas as (box, action). An action is a
+plain tuple such as ("row", 3), which the panel translates into a command.
+"""
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from functools import lru_cache
+
+import chess
+import cv2
+import numpy as np
+
+from chessvision.detection.models import Box
+from chessvision.evaluation.board_view import square_at
+from chessvision.live.view import (
+    AMBER,
+    BLUE,
+    RED,
+    WIDTH,
+    _centered,
+    _panel,
+    around,
+    board_picture,
+    corners,
+    fit,
+)
+from chessvision.visualization.render import INK, MINT, MUTED, WHITE, label
+
+from .board_converter import to_ids
+from .events import ERRORS, Decision
+from .fen_manager import FIELDS, possible_en_passant
+from .game_state import IMPORTED, RECOVERED
+from .tracker import Snapshot, Sync, Tracking
+
+type Hits = list[tuple[Box, tuple]]
+
+PAGES = ("Recognition", "Tracking", "Inspector", "Keys", "Sessions")
+SMALL: Box = (16, 92, 286, 286)
+SEEN: Box = (16, 412, 280, 280)
+MAIN: Box = (322, 92, 480, 480)
+MOVES: Box = (822, 92, 290, 480)
+FEN: Box = (322, 604, 790, 88)
+SIDE: Box = (1130, 92, 334, 600)
+LINE = 20
+COLORS = {
+    Tracking.TRACKING: MINT,
+    Tracking.MOVE_DETECTED: MINT,
+    Tracking.GAME_OVER: MINT,
+    Tracking.POSITION_RECOGNIZED: BLUE,
+    Tracking.WAITING_FOR_STABILITY: BLUE,
+    Tracking.RECOVERING: AMBER,
+    Tracking.AMBIGUOUS: AMBER,
+    Tracking.BOARD_LOST: RED,
+    Tracking.DESYNCHRONIZED: RED,
+}
+MEANING = {
+    Tracking.UNINITIALIZED: "No game and no board yet.",
+    Tracking.WAITING_FOR_BOARD: "Looking for a chessboard.",
+    Tracking.WAITING_FOR_STABILITY: "Waiting for a settled board.",
+    Tracking.POSITION_RECOGNIZED: "Board read. Press W to start a game.",
+    Tracking.TRACKING: "The game fits the board.",
+    Tracking.MOVE_DETECTED: "A legal move was found.",
+    Tracking.AMBIGUOUS: "Several legal explanations.",
+    Tracking.RECOVERING: "Board not explained yet.",
+    Tracking.DESYNCHRONIZED: "Game and board do not fit. Y starts again here.",
+    Tracking.BOARD_LOST: "Board not visible. The game is kept.",
+    Tracking.GAME_OVER: "The game has ended.",
+    Tracking.PAUSED: "Capture is off. The game is kept.",
+}
+HELP = (
+    (
+        "TRACKING",
+        (
+            ("W", "new game from the board on screen"),
+            ("I", "import a FEN or a PGN"),
+            ("U", "copy the FEN"),
+            ("E", "export the game as PGN"),
+            ("Y", "accept the seen board as a new start"),
+            ("J, ENTER", "choose between several explanations"),
+            (", and .", "look back and forward through the moves"),
+            ("A", "save the session"),
+            ("0 0", "reset tracking, the old session is saved"),
+        ),
+    ),
+    (
+        "PAGES",
+        (
+            ("1", "recognition"),
+            ("2", "tracking"),
+            ("3", "inspector"),
+            ("4", "this list"),
+            ("5", "sessions and errors"),
+            ("TAB", "next page"),
+        ),
+    ),
+    (
+        "CAPTURE",
+        (
+            ("SPACE", "start or pause"),
+            ("R", "select the board area"),
+            ("F", "use the full monitor"),
+            ("N", "next monitor"),
+            ("O", "turn the board, never a move"),
+            ("D", "automatic board detection"),
+            ("T", "read the board again"),
+            ("M", "next backend"),
+            ("S", "save one picture locally"),
+            ("Q Q", "close, ESC ESC works too"),
+        ),
+    ),
+    (
+        "RECOGNITION PAGE",
+        (
+            ("G", "grid"),
+            ("K", "coordinates"),
+            ("L", "piece labels"),
+            ("C", "scores"),
+            ("X", "changed squares"),
+            ("B", "reconstructed board"),
+            ("H", "diagnostics"),
+            ("Z", "zoom to the board"),
+            ("V", "clean view"),
+            ("P", "square inspection"),
+        ),
+    ),
+)
+TRACK_KEYS = (
+    ("SPACE", "start / pause"),
+    ("W", "new game"),
+    ("I", "import"),
+    ("U", "copy FEN"),
+    ("E", "export PGN"),
+    ("Y", "accept board"),
+    ("J ENTER", "choose"),
+    (",  .", "look back"),
+    ("A", "save"),
+    ("0 0", "reset"),
+    ("O", "turn board"),
+    ("4", "all keys"),
+)
+
+
+@dataclass
+class Ui:
+    """What the user looks at. It never influences the game."""
+
+    page: int = 0
+    review: int | None = None  # Index in rows, -1 is the start, None follows.
+    option: int = 0
+    decision: int | None = None  # None follows the newest.
+    sessions: list = field(default_factory=list)  # (path, text)
+
+
+def wrap(text: str, width: int) -> list[str]:
+    lines, line = [], ""
+    for word in text.split():
+        if line and len(line) + 1 + len(word) > width:
+            lines.append(line)
+            line = word
+        else:
+            line = f"{line} {word}".strip()
+    return [*lines, line] if line else lines
+
+
+def moment(time: float) -> str:
+    """Clock time of live readings, seconds in recorded stories."""
+    if time > 1e9:
+        return datetime.fromtimestamp(time).strftime("%H:%M:%S")
+    return f"{time:.1f} s"
+
+
+@lru_cache(maxsize=2)
+def _spots(orientation: str) -> dict[str, tuple[int, int]]:
+    return {
+        chess.square_name(square_at(i, orientation)): divmod(i, 8) for i in range(64)
+    }
+
+
+def draw_board(
+    canvas, area: Box, placement: str | None, orientation: str, last=(), marks=()
+) -> None:
+    """last is filled softly, marks get corners."""
+    x, y, size, _ = area
+    if placement is None:
+        _centered(canvas, area, "No board")
+        return
+    image = board_picture(to_ids(placement, orientation), orientation, size)
+    unit, spots = size / 8, _spots(orientation)
+
+    def box(name):
+        row, col = spots[name]
+        return (
+            (round(col * unit), round(row * unit)),
+            (round((col + 1) * unit) - 1, round((row + 1) * unit) - 1),
+        )
+
+    for name in last:
+        (a, b), (c, d) = box(name)
+        part = image[b : d + 1, a : c + 1]
+        part[:] = (0.62 * part + 0.38 * np.array((40, 210, 250))).astype(np.uint8)
+    for name in marks:
+        corners(image, *box(name), RED, 3)
+    if size >= 280:
+        for name, (row, col) in spots.items():
+            (a, b), (_, d) = box(name)
+            if row == 7:
+                label(image, name[0], a + 3, d - 3, 0.34, INK)
+            if col == 0:
+                label(image, name[1], a + 3, b + 12, 0.34, INK)
+    canvas[y : y + size, x : x + size] = image
+
+
+def draw_tabs(canvas, page: int, snap: Snapshot) -> Hits:
+    """The page row, with the tracking state visible on every page."""
+    x, y, hits = 16, 46, []
+    for n, title in enumerate(PAGES):
+        box = x, y, 132, 22
+        active = n == page
+        cv2.rectangle(
+            canvas, (x, y), (x + 131, y + 21), MINT if active else (70, 58, 45), -1
+        )
+        label(
+            canvas, f"{n + 1}  {title}", x + 8, y + 16, 0.44, INK if active else WHITE
+        )
+        hits.append((box, ("page", n)))
+        x += 138
+    text = f"Tracking: {snap.state.value}"
+    if snap.event and snap.node:
+        text += f"   {snap.event.kind.value}: {snap.event.text}"
+    label(canvas, text[:84], x + 10, y + 16, 0.44, COLORS.get(snap.state, MUTED))
+    return hits
+
+
+def _rows(canvas, x, y, title, rows) -> int:
+    label(canvas, title, x, y, 0.4, MINT)
+    for name, value, *color in rows:
+        y += 17
+        label(canvas, name, x, y, 0.4, MUTED)
+        label(canvas, value, x + 128, y, 0.41, color[0] if color else WHITE)
+    return y + 23
+
+
+def _chips(canvas, x, y, title, choices) -> tuple[int, Hits]:
+    """Small buttons to supply a field that no picture can show."""
+    label(canvas, title, x, y + 14, 0.39, AMBER)
+    hits, at = [], x + 88
+    for text, action in choices:
+        width = 12 + cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.4, 1)[0][0]
+        if at + width > x + 312:
+            at, y = x + 88, y + 23
+        cv2.rectangle(canvas, (at, y), (at + width, y + 19), (90, 74, 56), -1)
+        label(canvas, text, at + 6, y + 14, 0.4, WHITE)
+        hits.append(((at, y, width + 1, 20), action))
+        at += width + 6
+    return y + 24, hits
+
+
+def gaps(snap: Snapshot) -> list[tuple[str, list[tuple[str, tuple]]]]:
+    """Unknown fields of a start position with the values that are possible."""
+    node = snap.node
+    if node is None or node.parent is not None or snap.rows:
+        return []
+    position, out = node.position, []
+    unknown = position.unknown
+    if "turn" in unknown:
+        out.append(
+            (
+                "To move?",
+                [
+                    ("white", ("supply", "turn", "w")),
+                    ("black", ("supply", "turn", "b")),
+                ],
+            )
+        )
+    if "castling" in unknown:
+        rights = position.assumed
+        texts = [rights, "-"]
+        if len(rights) > 1:
+            texts[1:1] = list(rights)
+        out.append(("Castling?", [(t, ("supply", "castling", t)) for t in texts]))
+    if "en_passant" in unknown and "turn" not in unknown:
+        targets = [chess.square_name(s) for s in possible_en_passant(position.board())]
+        choices = [(t, ("supply", "en_passant", t)) for t in ["-", *targets]]
+        out.append(("En passant?", choices))
+    if {"halfmove", "fullmove"} & unknown:
+        out.append(("Counters?", [("0 and 1", ("counters",))]))
+    return out
+
+
+def draw_side(canvas, snap: Snapshot, stats: dict, dropped: int) -> Hits:
+    _panel(canvas, SIDE, "GAME")
+    x, y = SIDE[0] + 12, SIDE[1] + 24
+    label(canvas, snap.state.value, x, y, 0.6, COLORS.get(snap.state, MUTED), 2)
+    text = snap.hint or MEANING[snap.state]
+    for line in wrap(text, 45)[:3]:
+        y += 17
+        label(canvas, line, x, y, 0.4, WHITE)
+    y, hits = SIDE[1] + 92, []
+    position = snap.position
+    if position:
+        record = snap.node.record
+
+        def known(name):
+            value = position.field(name)
+            return ("unknown", AMBER) if value is None else (value, WHITE)
+
+        last = "-"
+        if record:
+            last = f"{record.san}   ({record.uci})"
+        check = "-" if snap.turn is None else "CHECK" if snap.check else "no"
+        y = _rows(
+            canvas, x, y, "POSITION",
+            (
+                ("Side to move", *(
+                    (snap.turn, WHITE) if snap.turn else ("unknown", AMBER)
+                )),
+                ("Last move", last),
+                ("Check", check, RED if snap.check else WHITE),
+                ("Result", snap.outcome or "-", MINT),
+                ("Castling rights", *known("castling")),
+                ("En passant", *known("en_passant")),
+                ("Move number", *known("fullmove")),
+                ("Halfmove clock", *known("halfmove")),
+            ),
+        )  # fmt: skip
+        missing = gaps(snap)
+        if missing:
+            label(canvas, "NOT VISIBLE IN A PICTURE, CLICK TO SET", x, y, 0.4, AMBER)
+            y += 6
+            for title, choices in missing:
+                y, more = _chips(canvas, x, y, title, choices)
+                hits += more
+            y += 18
+    median, p95 = stats["median_ms"], stats["p95_ms"]
+
+    def ms(name):
+        if name not in median:
+            return "-"
+        return f"{median[name]:.2f} ms (p95 {p95[name]:.2f})"
+
+    score = "-" if snap.confidence is None else f"{snap.confidence:.4f} lowest square"
+    y = _rows(
+        canvas, x, y, "AGREEMENT",
+        (
+            ("Vision", snap.visual),
+            ("Game and board", snap.sync.value,
+             MINT if snap.sync is Sync.SYNCED else AMBER),
+            ("Score", score),
+            ("Move check", ms("validation")),
+            ("Recovery", ms("recovery")),
+            ("Tracking delay", ms("queue to result")),
+        ),
+    )  # fmt: skip
+    c = snap.counts
+    if y + 7 * 17 < SIDE[1] + SIDE[3]:
+        _rows(
+            canvas, x, y, "SESSION",
+            (
+                ("Games, branches", f"{snap.games}, {snap.variations}"),
+                ("Moves seen", str(c.get("move", 0))),
+                ("Moves recovered", str(c.get("recovered move", 0))),
+                ("Back, jumps", f"{c.get('undo', 0)}, {c.get('jump', 0)}"),
+                ("Refused boards", str(c.get("rejected", 0))),
+                ("Lost agreement", f"{c.get('desynchronized', 0)}, dropped {dropped}"),
+            ),
+        )  # fmt: skip
+    return hits
+
+
+def draw_moves(canvas, snap: Snapshot, ui: Ui) -> Hits:
+    """Score sheet, or the list of explanations when a choice is needed."""
+    x, y, w, h = MOVES
+    if snap.options:
+        _panel(canvas, MOVES, "WHICH ONE HAPPENED?   J, then ENTER")
+        hits = []
+        for n, option in enumerate(snap.options):
+            top = y + 12 + 36 * n
+            chosen = n == ui.option % len(snap.options)
+            cv2.rectangle(
+                canvas, (x + 8, top), (x + w - 9, top + 30),
+                AMBER if chosen else (90, 74, 56), 2 if chosen else -1,
+            )  # fmt: skip
+            label(canvas, f"{n + 1}.  {option.text}"[:34], x + 18, top + 20, 0.45)
+            hits.append(((x + 8, top, w - 16, 31), ("option", n)))
+        return hits
+    _panel(canvas, MOVES, "MOVES")
+    if snap.node is None:
+        _centered(canvas, MOVES, "No game. W starts one.", 0, 0.5)
+        return []
+    places, line = [], -1
+    for row in snap.rows:
+        black = row.label.endswith("...")
+        if not black or line < 0:
+            line += 1
+        places.append((line, black))
+    here = next(
+        (i for i, r in enumerate(snap.rows) if r.node == snap.node.id), -1
+    )  # -1 is the start.
+    chosen = here if ui.review is None else ui.review
+    room = (h - 52) // LINE
+    focus = places[chosen][0] if chosen >= 0 else 0
+    first = max(0, min(focus - room // 2, line + 1 - room))
+    hits = [((x + 8, y + 4, w - 16, 18), ("row", -1))]
+    color = MINT if chosen < 0 else MUTED
+    label(canvas, "start" + ("  <" if here < 0 else ""), x + 14, y + 18, 0.4, color)
+    for i, (row, (at, black)) in enumerate(zip(snap.rows, places, strict=True)):
+        if not first <= at < first + room:
+            continue
+        top = y + 24 + (at - first) * LINE
+        if not black or i == 0:
+            label(canvas, row.label.rstrip(".") + ".", x + 14, top + 15, 0.42, MUTED)
+        left = x + (166 if black else 62)
+        if i == chosen:
+            cv2.rectangle(
+                canvas, (left - 5, top), (left + 92, top + LINE - 1), (95, 110, 50), -1
+            )
+        color = WHITE
+        if row.origin == RECOVERED:
+            color = AMBER
+        elif row.origin == IMPORTED:
+            color = BLUE
+        if row.future:
+            color = tuple(int(0.55 * c) for c in color)
+        label(
+            canvas, row.san + (" <" if i == here else ""), left, top + 15, 0.46, color
+        )
+        hits.append(((left - 5, top, 98, LINE), ("row", i)))
+    y += h - 8
+    for text, color, at in (
+        ("seen", WHITE, 14), ("recovered", AMBER, 58),
+        ("imported", BLUE, 142), ("< current", MUTED, 214),
+    ):  # fmt: skip
+        label(canvas, text, x + at, y, 0.38, color)
+    return hits
+
+
+def draw_fen(canvas, snap: Snapshot) -> None:
+    x, y, w, h = FEN
+    _panel(canvas, FEN, "FEN   (U copies it)")
+    position = snap.position
+    if position is None:
+        seen = snap.seen or "-"
+        label(canvas, "Seen pieces only", x + 12, y + 22, 0.42, MUTED)
+        label(canvas, seen, x + 12, y + 44, 0.45, WHITE)
+        label(
+            canvas, "A complete FEN needs a started game.", x + 12, y + 68, 0.4, MUTED
+        )
+        return
+    label(canvas, "Pieces", x + 12, y + 22, 0.42, MUTED)
+    label(canvas, position.placement, x + 90, y + 22, 0.45, WHITE)
+    good = position.complete
+    label(canvas, "Complete" if good else "Partial", x + 12, y + 46, 0.42, MUTED)
+    label(canvas, position.describe(), x + 90, y + 46, 0.45, MINT if good else AMBER)
+    if good:
+        text = "Follows from the start (seen or given by you) and the legal moves."
+    else:
+        names = ", ".join(f.replace("_", " ") for f in FIELDS if f in position.unknown)
+        text = f"NOT COMPLETE. Unknown (?): {names}"
+    label(canvas, text, x + 12, y + 72, 0.4, MUTED if good else AMBER)
+
+
+def page_tracking(canvas, view, snap, ui: Ui, orientation, stats, dropped=0) -> Hits:
+    """view is the live view of the recognizer, None in the playback tool."""
+    _panel(canvas, SMALL, "LIVE INPUT")
+    frame = view.frame if view else None
+    if frame is None:
+        _centered(canvas, SMALL, "Press SPACE to start", 0, 0.5, WHITE)
+    else:
+        box = view.state.box
+        current = view.running and box is not None and view.state.epoch == frame.epoch
+        part = around(box, frame.image.shape) if current else None
+        if part and min(part[2:]) < 1:
+            part = None
+        small, at = fit(frame.image, SMALL, part)
+        if not view.running:
+            small = (small * 0.45).astype(np.uint8)
+        canvas[at.y : at.y + at.h, at.x : at.x + at.w] = small
+        if not view.running:
+            _centered(canvas, SMALL, "PAUSED", 0, 0.7, WHITE)
+    differs = snap.differs if snap.node else ()
+    title = "SEEN BOARD" + (f"   {len(differs)} squares differ" if differs else "")
+    _panel(canvas, SEEN, title)
+    draw_board(canvas, SEEN, snap.seen, orientation, marks=differs)
+
+    node = snap.node
+    placement = node.position.placement if node else None
+    record = node.record if node else None
+    last = (record.source, record.target) if record else ()
+    title = "LAST VALIDATED BOARD"
+    if ui.review is not None and ui.review < len(snap.rows):
+        row = snap.rows[ui.review] if ui.review >= 0 else None
+        placement = row.placement if row else snap.root
+        last = row.squares if row else ()
+        name = f"{row.label} {row.san}" if row else "start"
+        title = f"LOOKING BACK AT {name}   (the game itself does not move)"
+    _panel(canvas, MAIN, title)
+    if placement is None:
+        _centered(canvas, MAIN, "No game yet", -12, 0.8, WHITE)
+        _centered(canvas, MAIN, "SPACE reads the board, W starts a game from it.", 20)
+    else:
+        draw_board(canvas, MAIN, placement, orientation, last)
+        x, y, w, h = MAIN
+        color = COLORS.get(snap.state, MUTED) if ui.review is None else BLUE
+        cv2.rectangle(canvas, (x - 3, y - 3), (x + w + 2, y + h + 2), color, 3)
+    hits = draw_moves(canvas, snap, ui)
+    draw_fen(canvas, snap)
+    return hits + draw_side(canvas, snap, stats, dropped)
+
+
+def page_inspector(canvas, snap: Snapshot, ui: Ui, orientation: str) -> Hits:
+    """Everything that led to one decision."""
+    left, right = (16, 92, 400, 400), (432, 92, 400, 400)
+    text, info = (16, 524, 816, 168), (848, 92, 616, 600)
+    total = len(snap.decisions)
+    if not total:
+        _panel(canvas, info, "INSPECTOR")
+        _centered(canvas, info, "No decision yet. It fills with the first board.")
+        return []
+    n = total - 1 if ui.decision is None else max(0, min(ui.decision, total - 1))
+    d: Decision = snap.decisions[n]
+    move = ()
+    if d.accepted:
+        move = d.accepted[-1][:2], d.accepted[-1][2:4]
+    _panel(canvas, left, "BEFORE")
+    draw_board(canvas, left, d.before.split()[0] if d.before else None, orientation)
+    _panel(canvas, right, "SEEN   (red corners: changed squares)")
+    draw_board(
+        canvas, right, d.observation.placement, orientation, move, marks=d.changed
+    )
+    _panel(canvas, text, f"DECISION {n + 1} OF {total}   (, and . browse)")
+    x, y = text[0] + 12, text[1] + 22
+    color = {"accepted": MINT, "unchanged": MINT, "recognized": BLUE}.get(
+        d.result, AMBER if d.result == "ambiguous" else RED
+    )
+    label(canvas, d.result.upper(), x, y, 0.55, color, 2)
+    label(
+        canvas,
+        f"found by: {d.stage}     game and board: {d.state}     "
+        f"{moment(d.observation.time)}, frame {d.observation.id}",
+        x + 160, y, 0.42, MUTED,
+    )  # fmt: skip
+    lines = [("Why", d.reason)]
+    lines.append(("Changed", " ".join(d.changed) or "nothing"))
+    lines.append(("Accepted", " ".join(d.accepted) or "no new move"))
+    if d.options:
+        lines.append(("Possible", " | ".join(o.text for o in d.options)))
+    if d.also:
+        lines.append(("Weaker", " | ".join(d.also)))
+    lines.append(("FEN after", d.fen_after or "unchanged"))
+    lines.append(("Work", f"{d.tried} moves applied, {d.milliseconds:.2f} ms"))
+    for name, value in lines[:7]:
+        y += 20
+        label(canvas, name, x, y, 0.42, MUTED)
+        label(canvas, value[:98], x + 84, y, 0.42, WHITE)
+    fits = [c for c in d.candidates if c.fits]
+    rest = [c for c in d.candidates if not c.fits]
+    _panel(
+        canvas, info,
+        f"LEGAL MOVES OF THE LAST POSITION   {len(fits)} fit, {len(rest)} rejected",
+    )  # fmt: skip
+    x, y = info[0] + 12, info[1] + 22
+    if not d.candidates:
+        note = "The pieces are the same, so no move was tried."
+        if d.result != "unchanged":
+            note = "No move was tried. " + d.reason
+        label(canvas, note[:78], x, y, 0.42, MUTED)
+    for i, c in enumerate([*fits, *rest][:56]):
+        col, row = divmod(i, 28)
+        u, v = x + 298 * col, y + 20 * row
+        label(canvas, c.uci, u, v, 0.42, MINT if c.fits else WHITE)
+        reason = "fits exactly" if c.fits else c.reason
+        reason = reason if len(reason) <= 31 else reason[:29] + ".."
+        label(canvas, reason, u + 52, v, 0.38, MINT if c.fits else MUTED)
+    if len(d.candidates) > 56:
+        more = f"and {len(d.candidates) - 56} more"
+        label(canvas, more, x, info[1] + info[3] - 8, 0.38, MUTED)
+    return []
+
+
+def page_keys(canvas) -> Hits:
+    x = 16
+    for title, rows in HELP:
+        _panel(canvas, (x, 92, 354, 600), title)
+        for n, (key, text) in enumerate(rows):
+            label(canvas, key, x + 12, 122 + 30 * n, 0.46, MINT)
+            label(canvas, text, x + 88, 122 + 30 * n, 0.4, WHITE)
+        x += 365
+    note = (
+        "A picture shows only the pieces. Whose turn it is, castling, en passant "
+        "and the counters come from the start position and the moves."
+    )
+    for n, line in enumerate(wrap(note, 42)):
+        label(canvas, line, 393, 330 + 20 * n, 0.42, MUTED)
+    return []
+
+
+def page_sessions(canvas, snap: Snapshot, ui: Ui) -> Hits:
+    left, right = (16, 92, 716, 600), (748, 92, 716, 600)
+    _panel(canvas, left, "SAVED SESSIONS   click one to load it, A saves this one")
+    hits = []
+    for n, (_, text) in enumerate(ui.sessions[:20]):
+        top = left[1] + 10 + 28 * n
+        cv2.rectangle(canvas, (26, top), (720, top + 23), (70, 58, 45), -1)
+        label(canvas, text, 36, top + 16, 0.44)
+        hits.append(((26, top, 695, 24), ("session", n)))
+    if not ui.sessions:
+        _centered(canvas, left, "Nothing saved yet")
+    errors = [e for e in snap.events if e.kind in ERRORS][-27:]
+    _panel(canvas, right, "WHERE GAME AND BOARD DID NOT FIT")
+    for n, e in enumerate(reversed(errors)):
+        y = right[1] + 24 + 21 * n
+        label(canvas, moment(e.time), right[0] + 12, y, 0.4, MUTED)
+        label(canvas, e.kind.value, right[0] + 90, y, 0.4, AMBER)
+        label(canvas, e.text[:66], right[0] + 200, y, 0.4, WHITE)
+    if not errors:
+        _centered(canvas, right, "No errors in this session")
+    return hits
+
+
+def draw_track_keys(canvas) -> None:
+    x, step = 16, (WIDTH - 32) // len(TRACK_KEYS)
+    for key, text in TRACK_KEYS:
+        label(canvas, key, x, 786, 0.46, MINT)
+        label(canvas, text, x, 804, 0.4, MUTED)
+        x += step
+
+
+def inside(hits: Hits, x: int, y: int) -> tuple | None:
+    for (left, top, w, h), action in hits:
+        if left <= x < left + w and top <= y < top + h:
+            return action
+    return None

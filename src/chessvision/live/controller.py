@@ -50,10 +50,12 @@ class Controller:
         detection: DetectionConfig | None = None,
         orientation: str = "white",
         monitor: int = 1,
+        listener: Callable[[BoardState], None] | None = None,
     ):
         self.settings = settings or LiveSettings()
         self.monitor, self.region, self.detect = monitor, None, True
         self.orientation = orientation
+        self._listener = listener or (lambda state: None)
         self.stats = LivePerformance()
         self._load, self._source = load, source or self._screen
         self._recognizer = Recognizer(None, self.settings, detection, orientation)
@@ -101,6 +103,7 @@ class Controller:
             self._state = BoardState(
                 state, epoch=self._epoch, orientation=self.orientation
             )
+            self._listener(self._state)
 
     def start(self) -> None:
         """The only way to begin capturing. Called on an explicit key press."""
@@ -116,6 +119,7 @@ class Controller:
             self._epoch += 1
             self._slot.clear()
             self._state = paused(self._state)
+            self._listener(self._state)
 
     def reset(self) -> None:
         self._invalidate()
@@ -304,6 +308,7 @@ class Controller:
                 self._state.stable_updates != state.stable_updates
             )
             self._state = state
+            self._listener(state)  # It only appends to a queue.
         self.stats.tick("recognition", now)
         self.stats.add("end_to_end", 1000 * (now - frame.time))
         if state.inferred:

@@ -72,24 +72,28 @@ def capacity(engine, painter, settings, detection, seconds=2.0) -> float:
     return round(count / (perf_counter() - start), 1)
 
 
-def window(load, choice, painter, settings, detection, seconds=5.0) -> dict:
+def window(
+    load, choice, painter, settings, detection, seconds=5.0, images=None, tracking=None
+) -> dict:
     """The real window, fed from memory at 60 pictures per second.
 
-    Every picture shows another position than the one before. The only missing
-    part is physical screen capture.
+    Without images every picture shows another position than the one before.
+    The only missing part is physical screen capture.
     """
     from .app import LiveApp
     from .controller import Controller
 
-    base = Scene(size=744, at=(200, 100), canvas=(1920, 1080))
-    images = [painter.draw(replace(base, fen=fen)) for fen in FENS]
+    if images is None:
+        base = Scene(size=744, at=(200, 100), canvas=(1920, 1080))
+        images = [painter.draw(replace(base, fen=fen)) for fen in FENS]
     controller = Controller(
         load,
         lambda: ReplaySource(lambda: images, 60, loop=True),
         replace(settings, backend=choice[0], device=choice[1]),
         detection,
+        listener=tracking.service.feed if tracking else None,
     )
-    app = LiveApp(controller, replay=True)
+    app = LiveApp(controller, replay=True, tracking=tracking)
     try:
         app._open()
         while controller.view().engine is None and not controller.view().error:

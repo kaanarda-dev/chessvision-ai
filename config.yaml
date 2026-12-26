@@ -1,6 +1,6 @@
 application:
   name: ChessVision AI
-  version: "0.9.0"
+  version: "0.10.0"
 
 capture:
   monitor: 1
@@ -69,3 +69,13 @@ live:
   redetect_share: 0.5
   edge_share: 0.10
   min_overlap: 0.78  # 0 disables the check for pieces off their place
+
+# Rules on top of recognition. See docs/104.
+tracking:
+  enabled: true
+  recovery: true  # Search one missed position and new branches
+  max_candidates: 20000
+  max_search_ms: 50
+  grace_ms: 800  # An unexplained board may still be an animation
+  queue: 64
+  moved_ms: 900

@@ -51,7 +51,7 @@ KEYS = (
         ("N", "next monitor"),
         ("O", "turn board"),
         ("D", "auto detection"),
-        ("T", "reset tracking"),
+        ("T", "read again"),
         ("M", "backend"),
     ),
     (
@@ -190,7 +190,7 @@ def _marks(canvas, state, options: Options, where) -> None:
 
 def draw_live(canvas, view: View, options: Options) -> Placed | None:
     area, state, frame = LIVE, view.state, view.frame
-    _panel(canvas, area, "1   LIVE INPUT")
+    _panel(canvas, area, "LIVE INPUT")
     if frame is None:
         _centered(canvas, area, "Press SPACE to start", -16, 0.95, WHITE)
         _centered(canvas, area, "Nothing is captured before that.", 22)
@@ -246,7 +246,7 @@ def draw_board(canvas, view: View, options: Options) -> bool:
     """What the recognizer believes. Returns whether squares can be clicked."""
     area, state = BOARD, view.state
     x, y, w, h = area
-    _panel(canvas, area, "2   RECONSTRUCTED BOARD   (own artwork)")
+    _panel(canvas, area, "RECONSTRUCTED BOARD   (own artwork)")
     if not options.board:
         _centered(canvas, area, "Hidden. Press B to show it.")
         return False
@@ -313,7 +313,7 @@ def draw_status(canvas, view: View, options: Options) -> None:
 
 
 def draw_info(canvas, view: View, options: Options, stats: dict, system) -> None:
-    _panel(canvas, INFO, "3   DIAGNOSTICS")
+    _panel(canvas, INFO, "DIAGNOSTICS")
     x, y, w, h = INFO
     if not options.hud or options.clean:
         _centered(canvas, INFO, "Hidden. Press H to show it.")
@@ -403,11 +403,16 @@ def draw_header(canvas, view: View, where: str, replay=False) -> None:
     label(canvas, where, 900, 33, 0.45, MUTED)
 
 
-def draw_keys(canvas, message: str, color=MINT) -> None:
+def message_line(canvas, message: str, color=MINT) -> None:
     y = 724
     if message:
         cv2.rectangle(canvas, (16, y - 16), (WIDTH - 17, y + 12), PANEL, -1)
         label(canvas, message, 28, y + 3, 0.5, color)
+
+
+def draw_keys(canvas, message: str, color=MINT) -> None:
+    y = 724
+    message_line(canvas, message, color)
     for row, keys in enumerate(KEYS):
         x, step = 16, (WIDTH - 32) // len(keys)
         for key, text in keys:

@@ -38,6 +38,9 @@ def parser() -> argparse.ArgumentParser:
         choices=KINDS,
         help="Measure on drawn boards and store a local report",
     )
+    p.add_argument(
+        "--no-tracking", action="store_true", help="Recognition only, without a game"
+    )
     p.add_argument("--window", action="store_true", help="With --replay: show it")
     return p
 
@@ -131,10 +134,25 @@ def _run(args) -> int:
         # Prefer another display, so that the window does not hide the board.
         free = [m for m in displays if m.index != monitor] or displays
         position = free[0].bounds.left + 40, free[0].bounds.top + 20
+    from chessvision.tracking.panel import TrackingPanel
+    from chessvision.tracking.service import TrackingService
+    from chessvision.tracking.settings import load_settings as tracking_settings
+
+    wanted, panel = tracking_settings(args.config), None
+    if wanted.enabled and not args.no_tracking:
+        panel = TrackingPanel(TrackingService(wanted))
     controller = Controller(
-        load, source, settings, detection, args.orientation, monitor
+        load,
+        source,
+        settings,
+        detection,
+        args.orientation,
+        monitor,
+        panel.service.feed if panel else None,
     )
-    app = LiveApp(controller, replay=bool(args.replay), position=position)
+    app = LiveApp(
+        controller, replay=bool(args.replay), position=position, tracking=panel
+    )
     if args.debug:
         for name in ("grid", "coordinates", "labels", "scores"):
             setattr(app.options, name, True)
