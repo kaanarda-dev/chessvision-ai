@@ -57,6 +57,7 @@ Tek tahta teması ve tek taş çizimi için veri toplar. Özelleşmiş model hen
 & $py -m chessvision specialist positions              # konum planı, PGN ve toplama kılavuzu
 & $py -m chessvision specialist collect --monitor 1    # Dataset Studio
 & $py -m chessvision specialist collect --purpose final  # ayrılmış 10 konum
+& $py -m chessvision specialist render                 # kalan eğitim konumlarını çizer
 & $py -m chessvision specialist inspect                # kabul edilen tahtalar
 & $py -m chessvision specialist stats                  # ilerleme ve eksikler
 & $py -m chessvision specialist validate --export      # denetler, 64×64 sürüm üretir
@@ -550,6 +551,7 @@ src/chessvision/
     store.py                       Değişmez depo, revizyon, geri alma, denetim
     coverage.py                    Kontrol listesi ve eksik birleşimler
     export.py                      Konum düzeyinde bölme ve 64×64 sürüm
+    rendering.py                   Kesilen taşlarla eğitim tahtası çizimi
     training_data.py               Tema koruyan artırma, standardizasyon
     baseline.py                    Şablon eşleştirme, Model C, tanılama
     studio.py, desktop.py, dialogs.py  Dataset Studio
@@ -819,7 +821,7 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 | 8.1 | Bağımsız test: ayrılmış 975 kare — uygulandı |
 | 8.2 | Görülmemiş taş stillerinde değerlendirme — uygulandı |
 | 8.3 | Gerçek satranç görüntülerinde değerlendirme — 0.8.0 sürümünde uygulandı |
-| 8.4.1 | Tek temalı özelleşmiş veri kümesi araçları — uygulandı, tahtalar henüz toplanmadı |
+| 8.4.1 | Tek temalı özelleşmiş veri kümesi araçları — uygulandı, veri toplanıyor |
 | 8.4.2 | Özelleşmiş model eğitimi ve kıyaslama |
 | 8.4 (genel) | Taş çizimi ve zemin çeşitliliğini artırma (önerildi) |
 | 9 | Gerçek zamanlı taş sınıflandırması |

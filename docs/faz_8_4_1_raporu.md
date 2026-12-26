@@ -2,7 +2,7 @@
 
 26 Aralık 2026 · Sürüm 0.8.0 (yayımlanmamış ek)
 
-**Sonuç.** Tek tema ve tek taş çizimi için veri toplama aracı, konum planı, denetimli depo ve eğitim hazırlığı tamamlandı. **Kabul edilmiş tahta sayısı 0'dır.** Görüntüleri proje sahibi toplayacak. Yeni model eğitilmedi, ChessVisionNetV1 ve önceki veriler değişmedi.
+**Sonuç.** Tek tema ve tek taş çizimi için veri toplama aracı, konum planı, denetimli depo ve eğitim hazırlığı tamamlandı. **Durum:** 4 gerçek tahta kabul edildi, 22 eğitim konumu bu tahtalardan kesilen taşlarla çizildi. Vurgulu tahta, ikinci boyut, doğrulama ve son ölçüm tahtaları eksik. Yeni model eğitilmedi, ChessVisionNetV1 ve önceki veriler değişmedi.
 
 ## Kapsam
 
@@ -99,6 +99,26 @@ Eğitim planında 13 sınıfın her biri iki kare renginde de vardır, yani 26 b
 
 `specialist positions` komutu `positions.json`, `positions.pgn` ve `toplama_kilavuzu.md` dosyalarını yerel klasöre yazar.
 
+## Çizilmiş tahtalar
+
+Proje sahibi, kalan eğitim konumlarının bilgisayarda çizilmesini onayladı. Üç ek görüntüyle bütün taşlar iki kare renginde görüldü ve 12 taş sınıfının matı çıkarıldı. `specialist render`, eksik eğitim konumlarını bu matlarla çizer.
+
+| Denetim | Sonuç |
+|---|---|
+| Dört gerçek tahtanın yeniden çizimi, ortalama fark | 0,068–0,072 gri düzeyi |
+| 10 düzeyden çok sapan piksel | %0,02 |
+| Çizilen konum | 22 |
+| Bekleyen konum | 5 vurgulu, vurgu rengi henüz ölçülmedi |
+| Eğitimde farklı kare | 82, bunun 26'sı çizimden |
+
+Karşılaştırma, matların kesildiği tahtalarla yapıldı. Çizimin sadakatini gösterir, modelin başarısını göstermez.
+
+- Çizimler `rendered_boards/` klasöründedir, `rendered` durumu taşır ve gerçek sayılara katılmaz.
+- Yalnızca eğitime girerler. Taşların kesildiği tahtalar da eğitimde kalır.
+- Doğrulama veya son ölçümle konum ya da oyun paylaşan çizim dışarıda bırakılır.
+- Aynı konumun gerçek görüntüsü kabul edilirse çizimin yerini alır.
+- Sınır: çizim yeni konum ekler, yeni taş görüntüsü eklemez. Çeşitlilik için farklı boyutta gerçek görüntü gerekir.
+
 ## Depo
 
 `%LOCALAPPDATA%\ChessVision\specialist`:
@@ -109,6 +129,7 @@ sessions/         oturumlar ve seçili alan
 raw_boards/       özgün görüntü baytları
 verified_boards/  özgün çözünürlükte tahta
 square_samples/   özgün çözünürlükte 64 kare
+rendered_boards/  çizilmiş eğitim tahtaları
 manifests/        olay günlüğü, tahta kayıtları, konum planı
 reports/          tanılama ve kıyaslama
 previews/         yerel görseller
@@ -131,6 +152,8 @@ Kabul edilen dosyanın üzerine yazılmaz. Düzeltme yeni revizyondur. Geri alma
 
 ## Sizin adımlarınız
 
+Başlangıç konumu, `opening_03`, `middlegame_01` ve `endgame_01` alındı, 22 konum çizildi. Kalan: vurgulu tahtalar, ikinci bir tahta boyutu ve son ölçüm.
+
 1. Studio'da **L** ile `reference.png` dosyasını açın, **S**, **V**, **V**, **ENTER**.
 2. İzinli bir analiz tahtasında aynı tema ve taşları seçin. **R** ile alanı, dört yanda birkaç piksel boşlukla çizin.
 3. **T** ile konumu alın (FEN panodadır), tahtaya yapıştırın, **SPACE**, **V**, **V**, **ENTER**.
@@ -141,13 +164,13 @@ Kabul edilen dosyanın üzerine yazılmaz. Düzeltme yeni revizyondur. Geri alma
 
 ## Doğrulama
 
-- 466 test geçti, 1 test atlandı (fiziksel ekran izni ister). Toplam kapsam %98, `specialist` dosyaları %94–100. Ruff ve `pip check` temiz.
+- 469 test geçti, 1 test atlandı (fiziksel ekran izni ister). Toplam kapsam %98, `specialist` dosyaları %94–100. Ruff ve `pip check` temiz.
 - Testler yalnızca projenin kendi çizimlerini kullanır. Gerçek görüntü, pencere veya yakalama gerekmez.
-- Studio gerçek referansla, geçici bir depoda gözle denetlendi. Fiziksel ekran yakalaması çalıştırılmadı.
+- Studio'yu proje sahibi kendi ekranında kullandı. Yanlış konum etiketli bir kayıt denetimde bulunup yeni revizyonla düzeltildi, kenarı kesik bir kayıt geri çekildi. İki durum artık program tarafından reddedilir.
 
 ## Sınırlar
 
-- Toplanmış tahta olmadığından özelleşmiş doğruluk hakkında hiçbir sayı yoktur.
+- Özelleşmiş model eğitilmediğinden doğruluk hakkında hiçbir sayı yoktur.
 - Uyarı denetimi doluluğa ve parlaklığa bakar. Aynı renkteki iki taş türünün yer değiştirmesini tek tahtada yakalamaz.
 - Silüet ve mat düz zemin varsayar. Dokulu temada çalışmaz.
 - Vurgu bulma, zemin renginin genel renkten 18 gri düzeyi sapmasına dayanır. Tahtanın yarısından çoğu vurgulu olamaz.

@@ -290,6 +290,13 @@ class Studio:
                 f"{len(self.flags)} red squares: picture and position differ. "
                 "Use T or F to choose the position in the picture"
             )
+        x, y, w, h = self.box
+        height, width = self.image.shape[:2]
+        if self.origin == "capture" and min(x, y, width - x - w, height - y - h) < 1:
+            raise ValueError(
+                "The board touches the picture edge and may be cut off. "
+                "Press R and leave a small frame on all sides"
+            )
         planned = self.planned
         if planned and planned["position_id"] != digest(self.board.board_fen()):
             planned = None
@@ -681,6 +688,7 @@ class Studio:
         at = RIGHT + 390
         lines = (
             f"boards {s['boards']}",
+            f"drawn {s['drawn']}",
             f"positions {s['positions']}",
             f"sizes {len(s['sizes'])}",
             f"sessions {s['sessions']}",

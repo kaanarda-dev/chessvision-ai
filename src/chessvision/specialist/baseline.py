@@ -10,7 +10,7 @@ from chessvision.dataset import manifest as io
 from chessvision.dataset.classes import category
 from chessvision.evaluation.metrics import board_metrics, square_metrics
 
-from .export import assign
+from .export import split_boards
 from .store import Store
 
 EDGE = 3
@@ -115,9 +115,7 @@ def compare(
     store: Store, *, final=False, device="auto", checkpoint=None, model=None
 ) -> dict:
     """Validation boards by default. The reserved boards need final=True."""
-    rows = store.boards()
-    settings = store.settings
-    split = assign(rows, settings.validation_share, settings.split_seed)
+    rows, _, split = split_boards(store)
     part = "test" if final else "validation"
     measured = [r for r in rows if split[r["id"]] == part]
     base = dict(

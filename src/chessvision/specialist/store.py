@@ -134,6 +134,20 @@ class Store:
         rows = [self.record(k, max(v)) for k, v in sorted(self._live().items())]
         return [r for r in rows if purpose is None or r["purpose"] == purpose]
 
+    @property
+    def rendered_log(self) -> Path:
+        return self.root / "manifests" / "rendered.jsonl"
+
+    def rendered(self, everything=False) -> list[dict]:
+        """Drawn boards. A real board of the same position replaces its drawing."""
+        if not self.rendered_log.is_file():
+            return []
+        rows = io.rows(self.rendered_log)
+        if everything:
+            return rows
+        real = {r["position_id"] for r in self.boards()}
+        return [r for r in rows if r["position_id"] not in real]
+
     def _used(self, name: str) -> bool:
         """Files of an interrupted acceptance keep their name forever."""
         return (self.root / f"verified_boards/{name}.png").is_file()
@@ -385,6 +399,13 @@ class Store:
                         conflicts.append([first[1], first[0], name, item])
             except (OSError, ValueError) as exc:
                 problems.append(f"{name}: {exc}")
+        for row in self.rendered():
+            path = self.root / row["board_path"]
+            if (
+                not path.is_file()
+                or sha256(path.read_bytes()).hexdigest() != row["raw_sha256"]
+            ):
+                problems.append(f"{row['id']}: drawn board changed")
         for key in ("position_id", "game_id"):
             sides = defaultdict(set)
             for row in rows:

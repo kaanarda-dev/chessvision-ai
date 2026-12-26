@@ -73,6 +73,7 @@ def progress(store: Store) -> dict:
     """Everything the Studio panel and the stats command show."""
     training, final = store.boards("training"), store.boards("final")
     done = Counter(r["category"] for r in training)
+    drawn = Counter(r["category"] for r in store.rendered())
     unique, seen = set(), 0
     for r in training:
         for pixels, name in zip(store.squares(r), r["labels"], strict=True):
@@ -81,10 +82,17 @@ def progress(store: Store) -> dict:
     counts = Counter(name for name, _ in unique)
     return dict(
         targets={
-            c: dict(done=done[c], target=store.settings.targets[c]) for c in CATEGORIES
+            c: dict(
+                done=done[c] + drawn[c],
+                real=done[c],
+                drawn=drawn[c],
+                target=store.settings.targets[c],
+            )
+            for c in CATEGORIES
         },
         final=dict(done=len(final), target=store.settings.final_target),
         boards=len(training),
+        drawn=sum(drawn.values()),
         positions=len({r["position_id"] for r in training}),
         sizes=sorted({tuple(r["board_size"]) for r in training}),
         sessions=len({r["session"] for r in training}),
@@ -100,6 +108,7 @@ def progress(store: Store) -> dict:
 def next_planned(store: Store, purpose: str, after: str | None = None) -> dict | None:
     """First planned position without an accepted board, cycling after one ID."""
     done = {(r["position_id"], r["orientation"]) for r in store.boards()}
+    done |= {(r["position_id"], r["orientation"]) for r in store.rendered()}
     rows = [
         r
         for r in plan()

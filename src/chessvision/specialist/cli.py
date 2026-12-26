@@ -30,6 +30,7 @@ def parser() -> argparse.ArgumentParser:
     c.add_argument("--purpose", choices=PURPOSES, default="training")
     c.add_argument("--monitor", type=int, default=1, help="Monitor with the board")
     topics.add_parser("positions", help="Write the collection plan, PGN and guide")
+    topics.add_parser("render", help="Draw the remaining training positions")
     topics.add_parser("inspect", help="Browse accepted boards")
     v = topics.add_parser("validate", help="Check every stored file again")
     v.add_argument("--export", action="store_true", help="Then write a 64x64 dataset")
@@ -52,10 +53,12 @@ def show(data: dict) -> None:
 def stats_text(s: dict) -> str:
     lines = ["Checklist"]
     for name, v in [*s["targets"].items(), ("final", s["final"])]:
-        lines.append(f"  {name:<14}{v['done']:>3} / {v['target']}")
+        note = f"   ({v['drawn']} drawn)" if v.get("drawn") else ""
+        lines.append(f"  {name:<14}{v['done']:>3} / {v['target']}{note}")
     lines += [
         "",
-        f"Boards {s['boards']}, positions {s['positions']}, sessions {s['sessions']}, "
+        f"Real boards {s['boards']}, drawn {s['drawn']}, "
+        f"positions {s['positions']}, sessions {s['sessions']}, "
         f"sizes {len(s['sizes'])}, rejected {s['rejected']}",
         f"Squares {s['squares']}, different {s['unique_squares']}",
         "",
@@ -95,6 +98,10 @@ def dispatch(args) -> int:
         from .positions import write_plan
 
         show(write_plan(store.root / "manifests" / "plan"))
+    elif args.topic == "render":
+        from .rendering import render
+
+        show(render(store))
     elif args.topic == "validate":
         found = store.validate()
         show(found)

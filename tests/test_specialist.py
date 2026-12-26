@@ -13,7 +13,14 @@ from chessvision.cli import main
 from chessvision.dataset import manifest as io
 from chessvision.dataset.classes import CLASSES
 from chessvision.evaluation.board_view import square_at
-from chessvision.specialist import baseline, coverage, export, positions, reference
+from chessvision.specialist import (
+    baseline,
+    coverage,
+    export,
+    positions,
+    reference,
+    rendering,
+)
 from chessvision.specialist import squares as px
 from chessvision.specialist.settings import Augmentation, Settings, load_settings
 from chessvision.specialist.store import Store
@@ -364,7 +371,7 @@ def test_progress_and_missing_combinations(store, filled):
     empty = coverage.progress(store)
     assert empty["boards"] == 0 and len(empty["missing"]) == 26 + 4
     s = coverage.progress(filled)
-    assert s["targets"]["opening"] == dict(done=5, target=5)
+    assert s["targets"]["opening"] == dict(done=5, real=5, drawn=0, target=5)
     assert s["final"]["done"] == 2 and s["sessions"] == 2 and len(s["sizes"]) == 2
     assert s["unique_squares"] < s["squares"] == 64 * s["boards"]
     assert "all classes: fewer than 2 sizes" not in s["missing"]
@@ -561,3 +568,66 @@ def test_commands(tmp_path, capsys):
         with pytest.raises(SystemExit) as stop:
             main(["specialist", topic, "--help"])
         assert stop.value.code == 0
+
+
+# Drawn boards
+
+
+def test_drawn_boards(store):
+    session = store.open_session()
+    with pytest.raises(ValueError, match="No accepted"):
+        rendering.render(store)
+    add(store, session, START)
+    with pytest.raises(ValueError, match="both square colors: white_queen"):
+        rendering.render(store)
+    by_id = {r["id"]: r for r in PLAN}
+    for name in ("opening_03", "middlegame_01", "endgame_01"):
+        add(store, session, by_id[name])
+    result = rendering.render(store)
+    assert result["drawn_now"] == 22 and len(result["waiting_for_highlight_color"]) == 5
+    assert max(c["mean_error"] for c in result["fidelity"]) < 0.5
+    # A drawing equals an independent picture of the same position.
+    for row in store.rendered()[::5]:
+        image, (x, y, w, h) = screenshot(row["fen"], row["orientation"])
+        gap = np.abs(image[y : y + h, x : x + w].astype(int) - store.crop(row))
+        assert gap.mean() < 0.5
+    assert rendering.render(store)["drawn_now"] == 0
+    assert len(store.boards()) == 4 and store.validate()["valid"]
+    s = coverage.progress(store)
+    assert s["targets"]["middlegame"]["real"] == 1 and s["drawn"] == 22
+    assert coverage.next_planned(store, "training")["id"] == "highlighted_01"
+
+    # A real highlighted board supplies the color. Both tones are needed.
+    for row in TRAIN[-5:]:
+        add(store, session, row)
+    assert rendering.Theme(store).marks
+    result = export.export(store)
+    rows = io.rows(io.Path(result["folder"]) / "manifests/boards.jsonl")
+    drawn = [r for r in rows if r["status"] == "rendered"]
+    assert result["drawn_boards"] == len(drawn) == 22
+    assert {r["split"] for r in drawn} == {"train"}
+    sources = {name for r in drawn for name in r["sources"]}
+    real = [r for r in rows if r["status"] == "verified"]
+    assert {r["split"] for r in real if f"{r['id']}_r1" in sources} == {"train"}
+    assert "validation" in {r["split"] for r in real}
+    assert result["drawn_squares"] <= result["squares"]["train"]
+
+    # A real board replaces its drawing, and a changed drawing is found.
+    add(store, session, by_id["opening_01"])
+    assert len(store.rendered()) == 21
+    path = store.root / store.rendered()[0]["board_path"]
+    path.write_bytes(b"x")
+    assert "drawn board changed" in store.validate()["problems"][0]
+
+
+def test_drawings_never_share_a_position_with_measured_boards(store):
+    session = store.open_session()
+    by_id = {r["id"]: r for r in PLAN}
+    for name in ("start_01", "opening_03", "middlegame_01", "endgame_01"):
+        add(store, session, by_id[name])
+    rendering.render(store)
+    for name in ("opening_01", "opening_02", "opening_04", "opening_05"):
+        add(store, session, by_id[name], size=640)
+    rows, drawn, split = export.split_boards(store)
+    measured = {r["position_id"] for r in rows if split[r["id"]] != "train"}
+    assert measured and not measured & {r["position_id"] for r in drawn}

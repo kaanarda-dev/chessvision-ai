@@ -48,7 +48,7 @@ Version 0.8.0. The project is **not production-ready**.
 - Three experiments with identical initial weights, sample order and learning rates
 - Resumable training that reproduces an uninterrupted run exactly on the same machine
 - Frozen references, stored raw outputs and a control condition that separates causes of error
-- 466 passing tests and 98% coverage, measured locally on 26 December 2026
+- 469 passing tests and 98% coverage, measured locally on 26 December 2026
 
 ## How it works
 
@@ -335,6 +335,7 @@ The general model reads new piece designs poorly. A separate model for **one** b
 & $py -m chessvision specialist reference --image board.png   # geometry, colors, gallery
 & $py -m chessvision specialist positions                     # 31 + 10 verified positions, PGN, guide
 & $py -m chessvision specialist collect                       # Dataset Studio, opens with capture off
+& $py -m chessvision specialist render                        # draws remaining training positions, marked as drawn
 & $py -m chessvision specialist stats
 & $py -m chessvision specialist validate --export
 & $py -m chessvision specialist baseline
@@ -411,7 +412,7 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 | 8.1 | Reserved synthetic test split | Done |
 | 8.2 | Unseen piece styles and themes | Done |
 | 8.3 | Real screenshots | Done |
-| 8.4.1 | Single-theme specialist dataset tools | Tools done, boards not collected yet |
+| 8.4.1 | Single-theme specialist dataset tools | Tools done, collection in progress |
 | 8.4.2 | Specialist model training and comparison | Planned |
 | 8.4 (general) | More original piece designs and textures, several seeds | Proposed |
 | 9–10 | Real-time classification and FEN reconstruction | Planned |

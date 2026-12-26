@@ -241,6 +241,13 @@ def test_reject_category_and_boundaries(studio):
     assert studio.stats["rejected"] == 1 and studio.store.boards() == []
 
 
+def test_capture_without_a_frame_is_refused(studio):
+    picture(studio, "start_01")
+    studio.desktop.image = studio.desktop.image[8:-8, 8:-8]
+    message = press(studio, "space", "s", "v", "v", "enter")
+    assert "leave a small frame" in message and studio.store.boards() == []
+
+
 def test_undetected_board_falls_back(studio):
     studio.desktop.region = Region(0, 0, 400, 400)
     studio.desktop.image = np.full((400, 400, 3), 120, np.uint8)

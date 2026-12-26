@@ -36,11 +36,12 @@ def groups(rows: list[dict]) -> list[list[dict]]:
     return [sorted(v, key=lambda r: r["id"]) for v in parts.values()]
 
 
-def assign(rows: list[dict], share: float, seed: int) -> dict[str, str]:
-    """Board ID to split. Final sessions are the test part by definition.
+def assign(rows: list[dict], share: float, seed: int, pinned=()) -> dict[str, str]:
+    """Board ID to split. Boards whose pieces were cut out stay in training.
+    Final sessions are the test part by definition.
 
-    The order depends only on the seed and the positions, so the result is the
-    same on every computer. Every category keeps at least one training group.
+       The order depends only on the seed and the positions, so the result is the
+       same on every computer. Every category keeps at least one training group.
     """
     split = {r["id"]: "test" for r in rows if r["purpose"] == "final"}
     training = [r for r in rows if r["purpose"] == "training"]
@@ -61,7 +62,11 @@ def assign(rows: list[dict], share: float, seed: int) -> dict[str, str]:
             for g in found
             if g[0]["id"] not in split
             and left[g[0]["category"]] > 1
-            and all(r["position_id"] != START_ID for r in g)
+            and all(
+                r["position_id"] != START_ID
+                and f"{r['id']}_r{r['revision']}" not in pinned
+                for r in g
+            )
         ]
         if not options:
             break
@@ -80,6 +85,26 @@ def assign(rows: list[dict], share: float, seed: int) -> dict[str, str]:
     for r in training:
         split.setdefault(r["id"], "train")
     return split
+
+
+def split_boards(store: Store) -> tuple[list[dict], list[dict], dict[str, str]]:
+    """Real boards, usable drawn boards and the split of both.
+
+    Drawn boards enter training only. A drawing that shares its position or game
+    with a validation or test board is left out.
+    """
+    rows, drawn = store.boards(), store.rendered()
+    settings = store.settings
+    pinned = {name for r in drawn for name in r["sources"]}
+    split = assign(rows, settings.validation_share, settings.split_seed, pinned)
+    closed = {
+        r[key]
+        for r in rows
+        if split[r["id"]] != "train"
+        for key in ("position_id", "game_id")
+    }
+    drawn = [r for r in drawn if not {r["position_id"], r["game_id"]} & closed]
+    return rows, drawn, split | {r["id"]: "train" for r in drawn}
 
 
 def collect(store: Store, rows: list[dict], split: dict[str, str]):
@@ -117,6 +142,7 @@ def collect(store: Store, rows: list[dict], split: dict[str, str]):
                     position_id=r["position_id"],
                     game_id=r["game_id"],
                     session=r["session"],
+                    rendered=r["status"] == "rendered",
                     category=r["category"],
                     source_square=[v // 8 for v in r["board_size"]],
                     fingerprint=key,
@@ -162,11 +188,11 @@ def highlight_colors(store: Store, rows: list[dict]) -> dict[str, list]:
     return {k: sorted(map(list, v)) for k, v in sorted(found.items())}
 
 
-def readiness(store: Store, rows, split, samples) -> list[str]:
+def readiness(store: Store, rows, drawn, split) -> list[str]:
     """Reasons why training should wait. An empty list means ready."""
     training = [r for r in rows if r["purpose"] == "training"]
     parts = {k: [r for r in rows if split[r["id"]] == k] for k in SPLITS}
-    done = Counter(r["category"] for r in training)
+    done = Counter(r["category"] for r in [*training, *drawn])
     reasons = [
         f"{k}: {done[k]} of {v} boards"
         for k, v in store.settings.targets.items()
@@ -179,7 +205,7 @@ def readiness(store: Store, rows, split, samples) -> list[str]:
     if not parts["validation"]:
         reasons.append("no validation position")
     reasons += [f"collection: {g}" for g in missing(training, store.settings)]
-    table = class_coverage(parts["train"])
+    table = class_coverage(parts["train"] + drawn)
     reasons += [
         f"train split: no {c.name} on {t} squares"
         for c in CLASSES
@@ -195,15 +221,15 @@ def export(store: Store, output: Path | None = None) -> dict:
     if not state["valid"]:
         found = state["problems"] + state["label_conflicts"]
         raise ValueError(f"Collection is not valid: {found[:3]}")
-    rows = store.boards()
+    rows, drawn, split = split_boards(store)
     if not any(r["purpose"] == "training" for r in rows):
         raise ValueError("No accepted training board")
     settings = store.settings
-    split = assign(rows, settings.validation_share, settings.split_seed)
-    leaks = isolation(rows, split)
+    everything = [*rows, *drawn]
+    leaks = isolation(everything, split)
     if any(leaks.values()):
         raise ValueError(f"Sources cross the splits: {leaks}")
-    samples, pixels = collect(store, rows, split)
+    samples, pixels = collect(store, everything, split)
     by_split = {
         k: [i for i, s in enumerate(samples) if s["split"] == k] for k in SPLITS
     }
@@ -245,7 +271,7 @@ def export(store: Store, output: Path | None = None) -> dict:
     for k in SPLITS:
         io.write_rows(folder / f"{k}.jsonl", [samples[i] for i in by_split[k]])
     io.write_rows(
-        folder / "boards.jsonl", [dict(r, split=split[r["id"]]) for r in rows]
+        folder / "boards.jsonl", [dict(r, split=split[r["id"]]) for r in everything]
     )
     io.write(folder / "classes.json", registry())
     stats = normalization([pixels[i] for i in by_split["train"]])
@@ -261,7 +287,7 @@ def export(store: Store, output: Path | None = None) -> dict:
         folder / "square_colors.json",
         {k: np.median(v, 0).round().astype(int).tolist() for k, v in usual.items()},
     )
-    reasons = readiness(store, rows, split, samples)
+    reasons = readiness(store, rows, drawn, split)
     result = dict(
         version=target.name,
         signature=signature,
@@ -275,6 +301,8 @@ def export(store: Store, output: Path | None = None) -> dict:
             for k in SPLITS
         },
         squares={k: len(v) for k, v in by_split.items()},
+        drawn_boards=len(drawn),
+        drawn_squares=sum(s["rendered"] for s in samples),
         train_occurrences=sum(samples[i]["occurrences"] for i in by_split["train"]),
         per_class={
             c.name: {
