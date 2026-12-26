@@ -57,4 +57,4 @@ Test bölümü de aynı üretim planından gelir, yani büyük olasılıkla ayn�
 1. İstenen modeli seçtiren bir kural her zaman bulunabilir. 2. Epoch'u o bölüme bakarak seçtik, ölçüm bağımsız değildir.
 </details>
 
-[Yol haritası](ROADMAP.md)
+[Sonraki ders: Alan kayması](68_domain_shift.md)

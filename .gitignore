@@ -37,6 +37,8 @@ artifacts/
 augmentation_runs/
 model_runs/
 experiments/
+evaluations/
+styles_v1_*/
 /runs/
 /checkpoints/
 

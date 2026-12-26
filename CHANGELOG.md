@@ -1,5 +1,16 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış
+
+### Faz 8.2
+
+- `chessvision evaluate styles` komutları eklendi: üretme, doğrulama, ölçme, karşılaştırma, rapor ve Generalization Inspector.
+- Eğitim listelerinden ayrı duran beş özgün taş stili ve beş özgün tema eklendi.
+- 200 yeni konumdan 800 eşleşmiş tahta üretildi, ölçümden önce donduruldu.
+- Üç model dört alanda ölçüldü. Yeni temalar hata üretmedi, yeni taş çizimleri belirgin kayıp yarattı. [Rapor](docs/faz_8_2_raporu.md).
+- `render` ve `labeled` isteğe bağlı `artwork` parametresi aldı. Eğitim verisinin üretimi değişmedi.
+- 68–75. dersler eklendi.
+
 ## 0.7.0 — 2026-12-26
 
 ### Faz 7

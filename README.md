@@ -132,7 +132,7 @@ The only variable is the augmentation profile. Shared settings: AdamW, learning 
 - **The validation split is saturated.** It cannot show which augmentation profile is better. The loss differences come from a single seed.
 - **Experiment C** was selected by the loss rule and measured once on the reserved test split: 0 errors in 975 synthetic squares.
 - **The task is not trivial.** A nearest-neighbor search on raw pixels reaches 67.90% on the validation split.
-- **Unknown:** performance on unseen piece designs and on real screenshots.
+- **Unknown:** performance on real screenshots.
 
 | Validation loss | Validation confusion matrix, experiment C |
 |---|---|
@@ -143,6 +143,36 @@ The only variable is the augmentation profile. Shared settings: AdamW, learning 
 ![Training loss of the three experiments](docs/images/phase7_train_loss.png)
 
 Figure labels are in Turkish: *Eğitim* is training, *Doğrulama* is validation, *kayıp* is loss and *doğruluk* is accuracy. Details: [Phase 7 report](docs/faz_7_raporu.md) and [test report](docs/faz_8_1_raporu.md), both in Turkish.
+
+### Unseen artwork (Phase 8.2)
+
+Five new original piece styles and five new board themes were drawn after training. The same 200 new positions were rendered in four matched domains, 800 boards in total. The models were not changed. Each cell shows **accuracy on occupied squares / boards read without any error**.
+
+| Domain | A: NONE | B: LIGHT | C: STANDARD |
+|---|---:|---:|---:|
+| D1 known pieces, known themes | 100% / 100% | 100% / 100% | 100% / 100% |
+| D2 **new pieces**, known themes | 64.7% / 0.0% | 70.6% / 2.5% | 82.2% / 20.5% |
+| D3 known pieces, **new themes** | 100% / 100% | 100% / 100% | 100% / 100% |
+| D4 **new pieces, new themes** | 65.8% / 1.0% | 71.7% / 4.0% | 81.6% / 22.0% |
+
+- New board themes alone caused no errors. **New piece shapes are the weakness.**
+- Results depend strongly on the style. Model C ranges from 63.1% to 98.8% on D4.
+- C degrades least, but each profile was trained with one seed only, so this does not prove that its augmentation is better.
+- These boards are synthetic and perfectly aligned.
+
+![Known and new piece styles](docs/images/phase_8_2_styles.png)
+
+![Occupied-square accuracy by domain](docs/images/phase_8_2_occupied.png)
+
+```powershell
+& $py -m chessvision evaluate styles --generate
+& $py -m chessvision evaluate styles --validate
+& $py -m chessvision evaluate styles --run
+& $py -m chessvision evaluate styles --report
+& $py -m chessvision evaluate styles --inspect
+```
+
+`--run` needs a finished Phase 7 training run. Details in Turkish: [Phase 8.2 report](docs/faz_8_2_raporu.md).
 
 ## Technical stack
 
@@ -272,8 +302,9 @@ flowchart TB
 | `src/chessvision/visualization` | Preview windows and overlays |
 | `src/chessvision/dataset`, `augmentation` | Generation, audit, loading and transforms |
 | `src/chessvision/ml` | Model, data adapters, diagnostics and training |
+| `src/chessvision/evaluation` | Unseen artwork, frozen evaluation boards, metrics and inspector |
 | `tests` | Automated tests with synthetic fixtures |
-| `docs` | 67 lessons and phase reports in Turkish |
+| `docs` | 75 lessons and phase reports in Turkish |
 
 ## Tests
 
@@ -288,7 +319,8 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 
 ## Limitations
 
-- Accuracy on real screenshots and on unseen piece styles is unknown.
+- Accuracy on real screenshots is unknown.
+- The model generalizes poorly to new piece designs. It is not ready for boards with unfamiliar pieces.
 - Validation and test data are synthetic, perfectly aligned and saturated.
 - Only one training seed was used.
 - Small localization errors visibly shift the extracted squares, especially on small boards.
@@ -301,8 +333,8 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 |---|---|---|
 | 1–7 | Capture, detection, grid, dataset, augmentation, CNN, training | Done |
 | 8.1 | Reserved synthetic test split | Done |
-| 8.2 | Unseen piece styles | Next |
-| 8.3 | Real chess images | Planned |
+| 8.2 | Unseen piece styles and themes | Done |
+| 8.3 | Real chess images | Next |
 | 9–10 | Real-time classification and FEN reconstruction | Planned |
 | 11–12 | Stockfish analysis and visual explanations | Planned |
 | 13–15 | Automation in permitted training environments, AI coach, packaging | Planned |

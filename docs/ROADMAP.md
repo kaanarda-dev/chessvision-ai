@@ -13,8 +13,8 @@ Durum yalnızca yapılmış ve doğrulanmış işe göre güncellenir. Ayrıntı
 | 6 | CNN mimarisi ve PyTorch | Tamamlandı (0.6.0) |
 | 7 | Eğitim ve kontrollü deneyler | Tamamlandı (0.7.0). Doğrulama tavana ulaştı, profiller sıralanamadı |
 | 8.1 | Bağımsız test | Tamamlandı. 975 sentetik karede 0 hata ([rapor](faz_8_1_raporu.md)) |
-| 8.2 | Görülmemiş taş stili değerlendirmesi | Sırada |
-| 8.3 | Gerçek görüntü değerlendirmesi | Planlandı |
+| 8.2 | Görülmemiş taş stili değerlendirmesi | Tamamlandı. Yeni çizimde C dolu karelerin %82'sini, tahtaların %20–22'sini doğru bildi ([rapor](faz_8_2_raporu.md)) |
+| 8.3 | Gerçek görüntü değerlendirmesi | Sırada. İzinli görüntü kaynağı bekleniyor |
 | 9 | Gerçek zamanlı taş sınıflandırma | Planlandı |
 | 10 | Tahta konumu ve FEN üretimi | Planlandı |
 | 11 | Stockfish entegrasyonu | Planlandı |
@@ -28,10 +28,10 @@ Durum yalnızca yapılmış ve doğrulanmış işe göre güncellenir. Ayrıntı
 | Alt faz | Soru | Gereken | Sınır |
 |---|---|---|---|
 | 8.1 | Seçilen model ayrılmış 975 karede ne yapıyor? | C, epoch 28 ve test bölümü | Yapıldı. Bu kareler yeni bir model için artık bağımsız değildir |
-| 8.2 | Model hiç görmediği taş çizimini tanıyor mu? | Yeni taş tasarımları içeren ayrı bir veri sürümü | Eğitim beş stilin hepsini gördü. Var olan bir stili ayırmak (`--protocol style`) yeniden eğitim gerektirir |
+| 8.2 | Model hiç görmediği taş çizimini tanıyor mu? | Yeni taş tasarımları içeren ayrı bir veri sürümü | Yapıldı. Beş yeni stil ve beş yeni tema kullanıldı. Bu stiller eğitime alınırsa ölçüm için yenileri gerekir |
 | 8.3 | Gerçek satranç görüntülerinde doğruluk nedir? | İzinli, FEN ve yönü elle doğrulanmış görüntüler | Eğitim verisine karıştırılmaz. Tahta bulma ve kare hizası hataları ayrı raporlanır |
 
-Üç sonuç ayrı raporlanır ve tek bir başarı sayısında birleştirilmez. Artırma profillerinin karşılaştırması 8.2 verisiyle, en az üç tohumla yinelenebilir. Full veri üretimi 8.2'den önce anlamlı değildir, çünkü pilot mevcut zorlukta zaten tavana ulaşıyor.
+Üç sonuç ayrı raporlanır ve tek bir başarı sayısında birleştirilmez. Artırma profillerinin karşılaştırması 8.2 verisiyle, en az üç tohumla yinelenebilir. Full veri üretiminden önce taş çizimi çeşitliliği artırılmalıdır. 8.2, kaybın temadan değil taş biçiminden geldiğini gösterdi.
 
 ## B aşaması: kendi satranç zekâmız
 

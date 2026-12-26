@@ -46,6 +46,33 @@ python -m chessvision --no-hud
 python -m chessvision --config .\config.yaml --monitor 1 --fps 30 --grayscale --no-hud
 ```
 
+## Faz 8.2 · Görülmemiş stil değerlendirmesi
+
+[Faz 8.2 raporu](docs/faz_8_2_raporu.md) · [Alan kayması dersi](docs/68_domain_shift.md)
+
+Bu komutlar ekran yakalamaz ve modeli değiştirmez. Çıktılar proje OneDrive altındayken `%LOCALAPPDATA%\ChessVision\evaluations` klasöründedir.
+
+```powershell
+& $py -m chessvision evaluate styles --generate   # 800 tahta üretir ve dondurur
+& $py -m chessvision evaluate styles --validate   # etiket, eşleşme ve imzayı denetler
+& $py -m chessvision evaluate styles --run        # 3 model × 4 alan
+& $py -m chessvision evaluate styles --compare    # CSV ve JSON tablolar
+& $py -m chessvision evaluate styles --report     # grafikler, galeriler, rapor
+& $py -m chessvision evaluate styles --inspect    # Generalization Inspector
+```
+
+| Seçenek | Anlamı |
+|---|---|
+| --dataset | Veri adı veya klasörü. Verilmezse sonuncusu |
+| --checkpoint | Faz 7 çalışma adı, klasörü veya tek bir `best.pt` |
+| --device, --batch-size | Çıkarım aygıtı ve grup boyutu |
+| --seed, --positions | Üretim tohumu ve konum sayısı (4'ün katı) |
+| --output | Veri ve sonuçların üst klasörü |
+
+Tamamlanmış ölçüm yinelenmez, kayıtlı sonuç gösterilir. Denetleyicide `1`–`3` model, `D` alan, `S` stil, `T` tema, `F` kare süzgeci, `N`/`A` tahta, `X` sonraki işaretli kare, `C` güven haritası, `E` işaretler, `R` sıfırlama, `Q` çıkıştır. Bir kareye tıklayınca ayrıntısı açılır.
+
+**Ölçüm (sentetik, dolu kare / tam tahta):** yeni temalarda üç model de %100. Yeni taş ve yeni temada A %65,8 / %1,0, B %71,7 / %4,0, C %81,6 / %22,0. Bunlar gerçek ekran başarısı değildir.
+
 ## Faz 7 · Eğitim ve kontrollü deneyler
 
 [Faz 7 mühendislik raporu](docs/faz_7_raporu.md) · [Eğitim dersi](docs/55_model_egitimi.md) · [Ayarlar](ml.yaml)
@@ -715,6 +742,14 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 65. [Checkpoint ve resume](docs/65_checkpoint_ve_resume.md)
 66. [Kontrollü deney tasarımı](docs/66_kontrollu_deney_tasarimi.md)
 67. [Model seçimi](docs/67_model_secimi.md)
+68. [Alan kayması](docs/68_domain_shift.md)
+69. [Görülmemiş stile genelleme](docs/69_unseen_style_generalization.md)
+70. [Modelin dayanıklılığı](docs/70_model_robustness.md)
+71. [Softmax güven skoru](docs/71_softmax_guven_skoru.md)
+72. [Model kalibrasyonu](docs/72_model_calibration.md)
+73. [Tam tahta doğruluğu](docs/73_exact_board_accuracy.md)
+74. [Hata analizi](docs/74_error_analysis.md)
+75. [İstatistiksel belirsizlik](docs/75_statistical_uncertainty.md)
 
 ## Yol haritası
 
@@ -727,7 +762,7 @@ Süre 1–3600 tam saniye olabilir. JSON sonucu geçen süreyi, kare sayısını
 | 6 | Evrişimli sinir ağı (CNN) mimarisi ve PyTorch — 0.6.0 sürümünde uygulandı |
 | 7 | Model eğitimi ve kontrollü deneyler — 0.7.0 sürümünde uygulandı |
 | 8.1 | Bağımsız test: ayrılmış 975 kare — uygulandı |
-| 8.2 | Görülmemiş taş stillerinde değerlendirme |
+| 8.2 | Görülmemiş taş stillerinde değerlendirme — uygulandı |
 | 8.3 | Gerçek satranç görüntülerinde değerlendirme |
 | 9 | Gerçek zamanlı taş sınıflandırması |
 | 10 | Konumun yeniden oluşturulması ve FEN üretimi |

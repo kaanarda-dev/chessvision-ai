@@ -21,10 +21,10 @@ def label(board: chess.Board, coordinate: str) -> Category:
 
 
 def labeled(
-    board: chess.Board, source: dict
+    board: chess.Board, source: dict, artwork=None
 ) -> tuple[Grid, np.ndarray, list[Category]]:
     recipe = Recipe(**source["recipe"])
-    view = render(board, recipe)
+    view = render(board, recipe, artwork)
     grid = GridExtractor(GridConfig(orientation=recipe.orientation)).extract(
         view.image, view.box, frame_id=source["board_id"]
     )
