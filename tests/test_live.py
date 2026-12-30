@@ -393,7 +393,10 @@ def test_load_engine_refuses_unknown_experiments(tmp_path):
 
 def test_evaluations(world, tmp_path, monkeypatch, capsys):
     painter, engine = world
-    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    # The real folder depends on whether the project is inside OneDrive.
+    monkeypatch.setattr(
+        "chessvision.dataset.manifest.default_root", lambda: tmp_path / "datasets"
+    )
     monkeypatch.setattr(evaluation, "Store", lambda: None)
     monkeypatch.setattr(evaluation.Painter, "from_theme", lambda store: painter)
     monkeypatch.setattr(evaluation, "ROUNDS", 5)
@@ -420,7 +423,7 @@ def test_evaluations(world, tmp_path, monkeypatch, capsys):
         elif kind == "benchmark":
             times = report["result"]["template"]["milliseconds"]
             assert "inference" not in times["unchanged"]
-    folder = tmp_path / "ChessVision" / "specialist" / "live_reports"
+    folder = tmp_path / "specialist" / "live_reports"
     assert len(list(folder.glob("*.json"))) == 3
 
 

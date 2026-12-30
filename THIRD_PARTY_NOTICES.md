@@ -28,7 +28,7 @@ ChessVision AI does not bundle third-party source code or binaries. The packages
 |---|---|---|---|
 | **Stockfish** | 19 (`sf_19`) | **GPL-3.0** | Chess analysis as a separate process over the UCI protocol |
 
-Stockfish is written by the Stockfish developers. It is not part of this repository. `chessvision engine --install` downloads the unmodified official Windows release from <https://github.com/official-stockfish/Stockfish/releases/tag/sf_19>, checks its SHA-256 digest and stores it in the user's local application data together with its license text (`Copying.txt`) and author list. The corresponding source code is available at the same address. The executable contains an NNUE network that is not redistributed here either.
+Stockfish is written by the Stockfish developers. It is not part of this repository. `chessvision engine --install` downloads the unmodified official Windows release from <https://github.com/official-stockfish/Stockfish/releases/tag/sf_19>, checks its SHA-256 digest and stores it in the Git-ignored `data/engines` folder, or under `%LOCALAPPDATA%\ChessVision\engines` when the project is inside OneDrive, together with its license text (`Copying.txt`) and author list. The corresponding source code is available at the same address. The executable contains an NNUE network that is not redistributed here either.
 
 ## Development tools
 

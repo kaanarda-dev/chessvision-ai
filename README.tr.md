@@ -8,6 +8,10 @@ ChessVision AI, çevrimdışı satranç eğitimi ve izinli araştırmalar için 
 
 **Başlangıçta ekran yakalama, otomatik tespit ve ızgara kapalıdır.** D tespiti, I ızgarayı etkinleştirir. Boşluk tuşu yakalamayı başlatır. `--benchmark` gerçek yakalamayı hemen başlatır. `--benchmark-detection` ve `--benchmark-grid` yapay veriler kullanır. Uygulama ekran içeriğini ağ üzerinden göndermez. S özgün kareyi, K doğrulanmış tahtayı, E tahta ve hücre kümesini diske yazar. OneDrive gibi eşitleme yazılımları bu dosyaları yükleyebilir. Hassas kayıtlar için `screenshots.directory` ve `grid.directory` ayarlarını eşitlenmeyen klasörlere yönlendirin.
 
+## Adil oyun
+
+ChessVision AI eğitim, çevrimdışı analiz ve bitmiş oyunların incelenmesi içindir. **İnsanlara karşı süren oyunlarda kullanmayın.** Çevrimiçi platformlar ve turnuvalar oyun sırasında motor yardımını yasaklar. Uygulama hamle yapmaz, fareyi veya klavyeyi denetlemez. Yakalama ve analiz kapalı başlar. Yazılım oyunun sürüp sürmediğini bilemez, kurallara uymak kullanıcının sorumluluğudur.
+
 ## Windows 11 ve PowerShell
 
 Proje kökünde çalışın. Kurulu ortam varsa doğrudan başlatma bölümüne geçin. Yeni kurulum için Python 3.12, pip ve Git yeterlidir.
@@ -71,7 +75,7 @@ python -m chessvision engine --benchmark threads            # threads, hash, lat
 python -m chessvision live --page 6
 ```
 
-Motor `%LOCALAPPDATA%\ChessVision\engines` klasörüne kurulur, depoya girmez. Puanlar beyazın bakışındandır.
+Motor `data/engines` klasörüne, proje OneDrive altındayken `%LOCALAPPDATA%\ChessVision\engines` klasörüne kurulur. Git ikisini de yok sayar, motor depoya girmez. Puanlar beyazın bakışındandır.
 
 ### Rozetler ve oyun sonu (0.11.1)
 

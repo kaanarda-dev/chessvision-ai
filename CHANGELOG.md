@@ -12,6 +12,7 @@
 - 75 hamle ve beş tekrar beraberliği, sonuç paneli, ham ve doğrulanmış tahtanın ayrı gösterimi, gerçek ret nedenleri eklendi.
 - `S` tam teşhis kaydı yazar, `live --diagnose` bunu ekransız yineler. `track evaluate overlays` ölçümü eklendi.
 - Yeni ayarlar: `live.assist_ms`, `tracking.assist`, `tracking.max_hidden`.
+- Yayın öncesi (31 Aralık 2026): proje OneDrive dışındayken başarısız olan bir test düzeltildi. Motorun kurulum yeri belgelerde düzeltildi, README yenilendi. Uygulama kodu değişmedi.
 
 ## 0.11.0 — 2026-12-26
 

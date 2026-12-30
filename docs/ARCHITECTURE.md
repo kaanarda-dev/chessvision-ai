@@ -151,7 +151,7 @@ Kesin kural: renk dönüşümü yalnızca sınırlarda yapılır. OpenCV BGR, ve
 
 **Kullanıcı başlatır.** Hiçbir ayar analizi kendiliğinden başlatmaz. Sayfadan çıkmak durdurur.
 
-**Kurulum depo dışında.** İkili dosya ve ağ `engines` klasöründedir, sürüm ve özet kodda sabittir.
+**Motor depoya girmez.** İkili dosya ve ağ, Git'in yok saydığı `engines` klasöründedir, sürüm ve özet kodda sabittir.
 
 ## Faz 11.1 kararları
 
