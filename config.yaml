@@ -1,6 +1,6 @@
 application:
   name: ChessVision AI
-  version: "0.8.0"
+  version: "0.11.1"
 
 capture:
   monitor: 1
@@ -50,3 +50,54 @@ grid:
   inner_margin: 0
   export_standardized: true
   directory: data/exports
+
+# Used only by "python -m chessvision live". Starting values, see docs/91.
+live:
+  backend: specialist  # specialist or template
+  device: auto  # auto, cuda or cpu
+  monitor: null  # null selects the primary monitor
+  fps: 30
+  stable_frames: 3
+  stable_ms: 150
+  stale_ms: 1500
+  search_ms: 100
+  validation_ms: 120
+  min_confidence: 0.90
+  min_separation: 0.50
+  pixel_change: 12.0
+  share_change: 0.01
+  redetect_share: 0.5
+  edge_share: 0.10
+  min_overlap: 0.78  # 0 disables the check for pieces off their place
+  assist_ms: 500  # A doubtful board must rest this long to count as evidence
+
+# Rules on top of recognition. See docs/104.
+tracking:
+  enabled: true
+  recovery: true  # Search one missed position and new branches
+  max_candidates: 20000
+  max_search_ms: 50
+  grace_ms: 800  # An unexplained board may still be an animation
+  queue: 64
+  moved_ms: 900
+  assist: true  # Explain a doubtful board by the only legal move that fits
+  max_hidden: 8  # Squares that may stay unexplained by an overlay
+
+# Local Stockfish analysis, always started by hand. See docs/faz_11_raporu.md.
+engine:
+  enabled: true
+  path: null  # null finds the copy installed by "chessvision engine --install"
+  threads: 4
+  hash_mb: 256
+  multipv: 3  # Candidate moves, 1 to 5
+  preset: BALANCED  # QUICK, BALANCED, DEEP, DEPTH 10 / 15 / 20 / 25 or CUSTOM
+  show_wdl: true
+  custom:  # Used by CUSTOM. null switches a limit off, the first one reached ends
+    depth: 18
+    time_ms: 10000
+    nodes: null
+  cap_ms: 60000  # Hard end, because a depth has no fixed duration
+  cache_size: 256
+  startup_s: 15
+  stop_s: 3
+  max_restarts: 3  # Automatic restarts within one minute

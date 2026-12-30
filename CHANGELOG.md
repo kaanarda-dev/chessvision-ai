@@ -1,5 +1,73 @@
 # Değişiklik günlüğü
 
+## Yayımlanmamış
+
+## 0.11.1 — 2026-12-27
+
+### Faz 11.1
+
+- Düzeltildi: mat ve kazanan rozetleri tahtayı sürekli `UNSTABLE` yapıyor, son hamle oyuna girmiyordu. Çizilmiş görüntüyle üretildi, gerçek ekranda henüz doğrulanmadı. [Rapor](docs/faz_11_1_raporu.md).
+- Küçük yabancı şekiller tutulan taştan ayrılır. Eşikler ve ağ değişmedi, ham okuma düzeltilmez.
+- Şüpheli tahta yalnızca görünen karelerle uyuşan tek yasal hamle varsa kabul edilir ve `assisted` diye etiketlenir. `tracking.assist` kapatır.
+- 75 hamle ve beş tekrar beraberliği, sonuç paneli, ham ve doğrulanmış tahtanın ayrı gösterimi, gerçek ret nedenleri eklendi.
+- `S` tam teşhis kaydı yazar, `live --diagnose` bunu ekransız yineler. `track evaluate overlays` ölçümü eklendi.
+- Yeni ayarlar: `live.assist_ms`, `tracking.assist`, `tracking.max_hidden`.
+- Yayın öncesi (31 Aralık 2026): proje OneDrive dışındayken başarısız olan bir test düzeltildi. Motorun kurulum yeri belgelerde düzeltildi, README yenilendi. Uygulama kodu değişmedi.
+
+## 0.11.0 — 2026-12-26
+
+### Faz 11
+
+- `chessvision.engine` eklendi: yerel Stockfish 19 ile eşzamansız analiz, 1–5 aday hamle, devam yolları, mat, WDL, sınırlı önbellek, çökmeden dönüş.
+- Canlı pencereye analiz ve motor tanılama sayfaları (6 ve 7) ve `start_engine.cmd` eklendi. Analiz yalnızca `G` ile başlar. Takip edilen oyunda ilk kez ikinci onay ister.
+- `chessvision engine` komutu: `--install`, `--status`, `--analyze`, `--benchmark`, `--inspect`. Kurulum resmî dosyayı SHA-256 ile denetler. Motor depoya girmez.
+- Motor yalnızca kurallarla doğrulanmış konumu alır. Tahta kararsızken veya eşitleme kaybolunca öneriler gizlenir.
+- `config.yaml` isteğe bağlı `engine` bölümü, `live` komutu 6 ve 7. sayfaları kazandı. Ağlar değişmedi.
+- Hız, bellek ve canlı pencere yükü ölçüldü. Fiziksel ekranla birlikte denenmedi. [Rapor](docs/faz_11_raporu.md).
+- Faz 10 takibinin elle gösterimi tek gözlem olarak kaydedildi.
+- 109–122. dersler eklendi.
+
+## 0.10.0 — 2026-12-26
+
+### Faz 10
+
+- `chessvision.tracking` eklendi: onaylı tahtalardan yasal hamle bulma, altı alanlı FEN, bilinmeyen alanların açık tutulması, dallı geçmiş, sınırlı kurtarma araması.
+- Canlı pencereye takip, denetleyici, tuşlar ve oturumlar sayfaları eklendi. Eski tuşların görevi değişmedi.
+- Yerel oturum kaydı, PGN alma ve verme, FEN alma ve kopyalama eklendi. Resim kaydedilmez.
+- `chessvision track` komutu: `inspect`, `evaluate`, `sessions`. `live --no-tracking` takibi kapatır.
+- 200 rastgele oyunda 24.209 geçişin 24.199'u doğru, 899 yanlış okumanın hiçbiri oyuna girmedi. Fiziksel ekranda ölçülmedi. [Rapor](docs/faz_10_raporu.md).
+- `config.yaml` isteğe bağlı `tracking` bölümü kazandı. Ağlar değişmedi.
+- 97–108. dersler eklendi.
+
+## 0.9.0 — 2026-12-26
+
+### Faz 9
+
+- `chessvision live` ve `start_live.cmd` eklendi: canlı giriş, yeniden çizilen tahta ve tanılama. Yakalama yalnızca `SPACE` ile başlar.
+- Dondurulmuş özel model ve şablon eşleştirme tek arayüzle bağlandı. GPU yoksa CPU'ya geçilir ve söylenir.
+- Zamansal kararlılık, değişen kare denetimi, havadaki taş denetimi, eskimiş sonuç reddi ve düzeltme yapmayan notlar eklendi.
+- `live --replay` ve `live --evaluate` ile ekransız oynatma ve ölçüm eklendi. Fiziksel ekran ölçümü yapılmadı. [Rapor](docs/faz_9_raporu.md).
+- `config.yaml` isteğe bağlı `live` bölümü kazandı. Mevcut önizleme ve tuşları değişmedi.
+- 90–96. dersler eklendi.
+
+### Faz 8.4.2
+
+- `specialist train`, `evaluate`, `benchmark`, `report` ve `results` komutları eklendi. Protokol ve seçim özetle dondurulur, ayrılmış tahtalar bir kez açılır.
+- Tek tema için altı ağ eğitildi (sıfırdan ve Model C'den ince ayar, üçer tohum). Sınıf dengeli örnekleme ve üç ölçülü şablon eşleştirme eklendi.
+- On ayrılmış gerçek tahtada altı ağ ve şablon 640 / 640 kare ve 10 / 10 tahta, Model C 607 / 640 kare ve 0 / 10 tahta. Tek tema ve tek boyut için geçerlidir. [Rapor](docs/faz_8_4_2_raporu.md).
+- Specialist Evaluation Inspector eklendi. Model C dosyası değişmedi.
+- 85–89. dersler eklendi.
+
+### Faz 8.4.1
+
+- `chessvision specialist` komutları eklendi: `reference`, `collect`, `positions`, `inspect`, `validate`, `stats`, `baseline`.
+- Specialist Dataset Studio: elle başlatılan yakalama, FEN ve PGN girişi, sınır ve etiket denetimi, onay, geri alma, kapsam takibi.
+- 31 eğitim ve 10 ayrılmış konumdan oluşan doğrulanmış plan, PGN ve Türkçe toplama kılavuzu.
+- `specialist render`: onaylı gerçek tahtalardan kesilen taşlarla kalan eğitim konumlarını çizer. Çizimler ayrı işaretlidir, yalnızca eğitime girer.
+- Üzerine yazılmayan depo, konum düzeyinde bölme, 64×64 dışa aktarma ve tema koruyan artırma.
+- Model C referans ekranda tanılandı: 27 / 32 dolu, 32 / 32 boş kare. 16 gerçek ve 25 çizilmiş tahtayla ilk yerel sürüm üretildi. Yeni model eğitilmedi. [Rapor](docs/faz_8_4_1_raporu.md).
+- 81–84. dersler eklendi.
+
 ## 0.8.0 — 2026-12-26
 
 ### Faz 8.3

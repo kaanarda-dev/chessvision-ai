@@ -1,0 +1,48 @@
+# Phase 8.4. One board theme and one piece design.
+specialist:
+  theme_id: green_cream_01
+  style_id: classic_shaded_01
+  # Accepted positions wanted per category. More are always welcome.
+  targets:
+    start: 1
+    opening: 5
+    middlegame: 10
+    endgame: 5
+    black_bottom: 5
+    highlighted: 5
+  final_target: 10
+  # A combination is missing below this number of different positions.
+  minimum_positions: 1
+  minimum_resolutions: 2
+  minimum_sessions: 2
+  validation_share: 0.2
+  split_seed: 42
+  # Applied to training squares only, on the fly.
+  augmentation:
+    limit: 2
+    shift: 2
+    zoom: 0.04
+    background_swap: 0.15
+    highlight_swap: 0.15
+    probabilities:
+      brightness: 0.25
+      contrast: 0.15
+      move: 0.35
+      scale: 0.25
+      crop: 0.05
+      jpeg: 0.15
+      resolution: 0.2
+      blur: 0.05
+
+# Phase 8.4.2. "specialist train" copies this into a frozen protocol first.
+experiment:
+  epochs: 40
+  batch_size: 32
+  seeds: [42, 123, 2026]
+  scratch_learning_rate: 0.001
+  fine_tune_learning_rate: 0.0001
+  weight_decay: 0.0001  # Convolution and linear weights only.
+  final_rate_share: 0.01  # Cosine schedule ends at this share of the first rate.
+  # Draws per epoch. 12 x 140 + 240 = 1920, the squares of 30 training boards.
+  piece_draws: 140
+  empty_draws: 240

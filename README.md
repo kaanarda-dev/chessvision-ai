@@ -1,6 +1,6 @@
 # ChessVision AI
 
-**A computer vision study: find a digital chessboard, extract its 64 squares and recognize the pieces with a CNN written and trained from scratch. Every claim is measured, including the failures.**
+**A computer vision study: find a digital chessboard, recognize the pieces with a CNN written and trained from scratch, follow the game with legal chess rules and analyze it offline with Stockfish 19. Every claim is measured, including the failures.**
 
 [![CI](https://github.com/kaanarda-dev/chessvision-ai/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kaanarda-dev/chessvision-ai/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
@@ -8,7 +8,7 @@
 ![OpenCV 5](https://img.shields.io/badge/OpenCV-5-5C3EE8?logo=opencv&logoColor=white)
 ![Status: in development](https://img.shields.io/badge/status-in%20development-orange)
 
-[Türkçe README](README.tr.md) · [Status](docs/PROJECT_STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Experiments](docs/EXPERIMENTS.md) · [Changelog](CHANGELOG.md)
+[Türkçe README](README.tr.md) · [Status](docs/PROJECT_STATUS.md) · [Architecture](docs/ARCHITECTURE.md) · [Experiments](docs/EXPERIMENTS.md) · [Changelog](CHANGELOG.md) · [Fair play](#fair-play)
 
 ![Synthetic scene with a detected chessboard](docs/images/detection.png)
 
@@ -19,17 +19,26 @@
 | **Real screenshots**, verified board position | 76.9% | **0 / 15** |
 | **Real screenshots**, fully automatic | 60.4% | **0 / 15** |
 
-A perfect synthetic score did not survive contact with real images. The project explains why, with controlled experiments.
+A perfect synthetic score did not survive contact with real images. The project explains why, with controlled experiments. These rows describe the general model. A separate model trained for [one board theme](#specialist-dataset-and-model-phase-84) powers live recognition.
 
 ## Overview
 
-ChessVision AI is a Windows desktop project that turns a picture of a digital chessboard into structured data. It covers the whole path: screen acquisition, board detection, grid extraction, synthetic dataset generation, augmentation, a CNN written from scratch and controlled training experiments.
+ChessVision AI is a Windows desktop project that turns a picture of a digital chessboard into structured data. It covers the whole path: screen acquisition, board detection, grid extraction, synthetic dataset generation, augmentation, a CNN written from scratch, controlled training experiments, live recognition for one board theme, game tracking with FEN and PGN, and local engine analysis.
 
-**Motivation.** The project is an engineering study in classical computer vision and deep learning. Every stage is measured, documented and tested, and the model does not use pretrained weights. It is meant for offline chess education and permitted research. Hidden assistance in games between people is explicitly out of scope.
+**Motivation.** The project is an engineering study in classical computer vision and deep learning. Every stage is measured, documented and tested, and the model does not use pretrained weights. It is meant for chess education, offline analysis and permitted research.
+
+## Fair play
+
+Use ChessVision AI for study, analysis boards and finished games. **Do not use it during a game against another person.** Online platforms and tournaments prohibit engine help while a game is running.
+
+- The application never makes moves and never controls the mouse or keyboard.
+- Screen capture and engine analysis are off at startup and begin only when you start them.
+- Analyzing a tracked game asks for a second confirmation the first time.
+- The software cannot know whether a game is still running. Following the rules of a platform is the user's responsibility.
 
 ## Status
 
-Version 0.8.0. The project is **not production-ready**.
+Version 0.11.1. The project is **not production-ready**.
 
 | Area | State |
 |---|---|
@@ -39,7 +48,9 @@ Version 0.8.0. The project is **not production-ready**.
 | Reserved synthetic test split | Measured once with the selected model |
 | Unseen synthetic piece styles | Measured, weak generalization |
 | Real screenshots | Measured on 15 boards, not usable yet |
-| Piece recognition in the live preview, FEN output, engine analysis | Not started |
+| Live recognition window for one theme | Implemented, measured offline, tried by hand |
+| Game tracking, FEN and PGN with legal chess rules | Implemented, measured offline, one manual demonstration |
+| Engine analysis with Stockfish 19 | Implemented, tested with the real engine, not tried together with a physical screen |
 
 ### Highlights
 
@@ -48,7 +59,8 @@ Version 0.8.0. The project is **not production-ready**.
 - Three experiments with identical initial weights, sample order and learning rates
 - Resumable training that reproduces an uninterrupted run exactly on the same machine
 - Frozen references, stored raw outputs and a control condition that separates causes of error
-- 417 passing tests and 98% coverage, measured locally on 26 December 2026
+- Local Stockfish 19 analysis that receives only positions validated by the chess rules
+- 697 passing tests and 98% coverage, see [Tests](#tests)
 
 ## How it works
 
@@ -61,8 +73,9 @@ flowchart LR
     C --> D[Tracking<br/>local, then full search]
     D --> E[Grid extraction<br/>8 x 8, orientation]
     E --> F[64 RGB squares<br/>64 x 64]
-    F --> G[Piece classification<br/>offline evaluation]
-    G -. planned .-> H[FEN]
+    F --> G[Piece classification<br/>temporal filter]
+    G --> H[Legal move search<br/>FEN, history, PGN]
+    H --> I[Stockfish over UCI<br/>only when started]
 ```
 
 Boards must be fully visible and aligned with the image axes. In a synthetic evaluation of version 0.2.0 with 300 boards and 150 negative scenes, detection produced 299 true positives, 1 miss and no false positives. The mean IoU of matches was 0.998.
@@ -232,7 +245,8 @@ Details in Turkish: [Phase 8.3 report](docs/faz_8_3_raporu.md).
 | Vision | OpenCV, NumPy |
 | Screen capture | MSS |
 | Deep learning | PyTorch, optional CUDA |
-| Chess rules | python-chess |
+| Chess rules, FEN and PGN | python-chess |
+| Engine | Stockfish 19 over UCI, installed separately |
 | Figures | Matplotlib |
 | Quality | pytest, pytest-cov, Ruff, GitHub Actions |
 
@@ -277,7 +291,7 @@ Use `-e "."` for the application without machine learning. Check the result:
 & $py -m chessvision --monitor 1 --fps 30
 ```
 
-**Capture is off at startup** and begins only when you press Space. Frames are processed locally and are written to disk only with S, K or E. The application sends nothing over the network.
+**Capture is off at startup** and begins only when you press Space. Frames are processed locally and are written to disk only with S, K or E. Screen content is never sent over the network. The only download is the engine, when you run `engine --install`.
 
 | Key | Action | Key | Action |
 |---|---|---|---|
@@ -327,6 +341,116 @@ Each generation creates a new version folder, and later commands use the latest 
 
 **Weights and datasets are not in this repository.** They are generated locally with the commands above. A new pilot has a new version name, which is part of its seeds, so its images and results will not be identical to the reported ones.
 
+### Specialist dataset and model (Phase 8.4)
+
+The general model reads new piece designs poorly. These tools collect data for **one** board theme and train a separate model for it.
+
+```powershell
+& $py -m chessvision specialist reference --image board.png   # geometry, colors, gallery
+& $py -m chessvision specialist positions                     # 31 + 10 verified positions, PGN, guide
+& $py -m chessvision specialist collect                       # Dataset Studio, opens with capture off
+& $py -m chessvision specialist render                        # draws remaining training positions, marked as drawn
+& $py -m chessvision specialist stats
+& $py -m chessvision specialist validate --export
+& $py -m chessvision specialist train                         # freezes a protocol, trains six runs, selects
+& $py -m chessvision specialist evaluate --final              # opens the reserved boards, works once
+& $py -m chessvision specialist results                       # inspector with stored predictions
+```
+
+Every board needs a legal FEN and a manual review. Accepted files are never overwritten. Positions are split before augmentation, and ten positions are reserved for the final measurement. Use it with analysis boards and finished games, not during live games. Screenshots stay on your computer.
+
+One measurement on ten reserved real boards of this theme (640 squares, 84 of them different, 640 px wide):
+
+| Method | Squares | Pieces | Exact boards |
+|---|---:|---:|---:|
+| General model C | 607 / 640 | 186 / 219 | 0 / 10 |
+| Trained from scratch, each of 3 seeds | 640 / 640 | 219 / 219 | 10 / 10 |
+| Fine-tuned from model C, each of 3 seeds | 640 / 640 | 219 / 219 | 10 / 10 |
+| Template matching | 640 / 640 | 219 / 219 | 10 / 10 |
+
+This holds for one theme, one piece design and one board size. Ten boards do not prove general or error-free recognition, and they cannot rank the specialist methods.
+
+Settings are in [specialist.yaml](specialist.yaml). Details in Turkish: [dataset](docs/faz_8_4_1_raporu.md), [model](docs/faz_8_4_2_raporu.md).
+
+### Live recognition (Phase 9)
+
+```powershell
+& $py -m chessvision live                        # opens ready, capture starts with SPACE
+& $py -m chessvision live --backend template     # CPU template matching
+& $py -m chessvision live --replay FOLDER        # images or a video, prints JSON
+& $py -m chessvision live --evaluate transitions # drawn sequences, no screen capture
+```
+
+The window shows the captured board, the recognized position in the project's own artwork, and diagnostics. A position counts as confirmed only after the same reading held for 3 frames and 150 ms without motion or doubt. Predictions are never repaired with chess rules, and no moves are suggested.
+
+Measured with pictures from memory on an RTX 4050 laptop while every picture showed another position. **Physical screen capture is not included.**
+
+| Backend | Recognitions per second | Median latency |
+|---|---:|---:|
+| Specialist CNN, GPU | 23.2 | 50 ms |
+| Template matching, CPU | 18.4 | 71 ms |
+| Specialist CNN, CPU | 6.7 | 182 ms |
+
+Ten drawn sequences with moves, drags, occlusion and resizing gave no false confirmation. They were drawn from training boards and also used to choose thresholds, so they are no independent proof. It works only for the specialist theme and needs the local model. [Report in Turkish](docs/faz_9_raporu.md).
+
+### Game tracking (Phase 10)
+
+![Tracking page with project artwork](docs/images/tracking.png)
+
+Every confirmed board is explained by the smallest legal story: the same position, one legal move, one step back, a known position, and only then one missed position or a new branch. If several stories fit, the program asks. If none fits, it keeps the last valid position and says so. The rules never change what the network read.
+
+```powershell
+& $py -m chessvision live                              # 2 opens the tracking page, W starts a game
+& $py -m chessvision track inspect                     # step through built-in stories, no capture
+& $py -m chessvision track inspect --pgn game.pgn      # or --session session.json
+& $py -m chessvision track evaluate stress             # random games with injected faults
+```
+
+A picture shows only the first FEN field. Games that start from the standard position or from a full FEN get all six fields. Otherwise unknown fields stay marked with `?` until you supply them. Sessions are saved as local JSON without pictures, and games export as PGN with their variations.
+
+| Offline measurement | Result |
+|---|---:|
+| Random games with faults: accepted transitions that match the truth | 24,199 of 24,209 |
+| Wrong readings that entered a game | 0 of 899 |
+| Drawn boards through detection, network and rules: correct full FEN | 488 of 488 |
+| Move check, median and p95 | 0.54 ms, 1.02 ms |
+
+The random games contain no pictures, and the drawn boards use pieces cut from training boards, so neither is evidence for a physical screen. All ten wrong transitions happened where positions were skipped or an identical placement occurred twice. [Report in Turkish](docs/faz_10_raporu.md).
+
+#### Result badges and doubtful boards (0.11.1)
+
+![Mate below result badges, original artwork](docs/images/checkmate.png)
+
+Result badges cross the edge of a square, which looked like a held piece and kept the final position unconfirmed forever. Small foreign shapes are now told apart from held pieces. Such a board is never called confirmed. It enters the game only if exactly one legal move fits every visible square, and that move is labeled as assisted. On drawn boards 60 of 60 mates below badges were read correctly, and none of 56 pieces held near a target was accepted. The fix is not yet verified on a physical screen.
+
+`S` saves a local diagnosis, and `live --diagnose FOLDER` repeats it without a screen.
+
+### Engine analysis (Phase 11)
+
+![Engine page with original artwork](docs/images/engine.png)
+
+A local Stockfish 19 analyses the tracked game, or a FEN or PGN entered by hand. It receives only positions validated by the chess rules, never raw network output. Analysis starts only when the user asks for it. It is meant for analysis boards, study and finished games, not for a game in progress.
+
+```powershell
+& $py -m chessvision engine --install     # official release, SHA-256 checked
+& $py -m chessvision engine --status
+& $py -m chessvision engine --analyze --fen "<FEN>" --depth 15 --multipv 3
+& $py -m chessvision live --page 6        # or start_engine.cmd, capture and analysis start switched off
+```
+
+The engine goes to `data/engines`, or to `%LOCALAPPDATA%\ChessVision\engines` when the project is inside OneDrive. Git ignores both.
+
+`G` starts and stops, `P` changes the preset, `L` the number of candidate moves, `V`, `Z` and `X` walk through a line, `I` imports a FEN or PGN. Page 7 shows engine diagnostics.
+
+| Threads | Million nodes/s | Cores used | Move check with live recognition |
+|---:|---:|---:|---:|
+| 1 | 0.84 | 0.96 | 0.6 ms |
+| 2 | 1.55 | 1.91 | 0.6 ms |
+| **4 (default)** | 2.67 | 3.90 | 0.7 ms |
+| 6 | 3.54 | 5.87 | 1.1 ms |
+
+Measured on one laptop with an i5-12450H, 256 MiB hash and one-second searches. After a position change the first lines arrive in 24 ms (median). The live load test fed images from memory, not from a screen. Details are in the [Phase 11 report](docs/faz_11_raporu.md) (Turkish).
+
 ### Reproducibility
 
 - Seeds, dataset signature, settings, package versions and model fingerprints are stored with each run.
@@ -341,6 +465,10 @@ flowchart TB
     subgraph App[Application, no PyTorch]
         capture --> detection --> grid --> visualization
     end
+    subgraph Live[Live analysis, no PyTorch in tracking and engine]
+        live --> tracking --> engine
+        engine -. UCI .-> SF[(Stockfish 19<br/>separate process)]
+    end
     subgraph Data[Data tools, no PyTorch]
         dataset --> augmentation
     end
@@ -350,6 +478,9 @@ flowchart TB
         models --> diagnostics
     end
     augmentation --> mldata
+    grid --> live
+    specialist[specialist<br/>one theme] --> live
+    models --> live
 ```
 
 | Path | Responsibility |
@@ -361,7 +492,11 @@ flowchart TB
 | `src/chessvision/ml` | Model, data adapters, diagnostics and training |
 | `src/chessvision/evaluation` | Unseen artwork, frozen boards, metrics, inspectors and the real-image evaluation |
 | `tests` | Automated tests with synthetic fixtures |
-| `docs` | 80 lessons and phase reports in Turkish |
+| `src/chessvision/specialist` | Single-theme dataset tools and template matching |
+| `src/chessvision/live` | Live recognition, temporal filter, window and offline replay |
+| `src/chessvision/tracking` | Legal move search, FEN, history, sessions, PGN and the tracking pages |
+| `src/chessvision/engine` | Stockfish process, asynchronous analysis, cache, engine pages and benchmarks |
+| `docs` | 122 lessons and phase reports in Turkish |
 
 ## Tests
 
@@ -372,7 +507,16 @@ flowchart TB
 & $py -m ruff format --check .
 ```
 
-Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without CUDA, and the single physical screen test runs only with `CHESSVISION_ALLOW_CAPTURE=1`.
+Result of the 0.11.1 release audit on 31 December 2026, from a clean clone on Windows 11 with an RTX 4050 laptop:
+
+| Check | Result |
+|---|---|
+| Automated tests | 697 passed, including 9 with the real Stockfish 19 |
+| Skipped | 1, the opt-in physical screen test |
+| Coverage | 98% |
+| Ruff lint and format, `pip check` | Clean |
+
+Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without CUDA, real engine tests without an installed Stockfish, and the single physical screen test runs only with `CHESSVISION_ALLOW_CAPTURE=1`.
 
 ## Limitations
 
@@ -384,7 +528,11 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 - Only one training seed was used.
 - Small localization errors visibly shift the extracted squares, especially on small boards.
 - Rotated, partly hidden and photographed physical boards are not supported.
-- The trained model is not connected to the live preview yet.
+- Live recognition supports one board theme and was not measured on a physical screen yet. Its trained model is not in this repository, so a new clone must collect data and train first. Engine analysis of a FEN or PGN works without a model.
+- A piece held still in the middle of a square looks like a placed piece.
+- Tracking was tried on a physical screen in one manual demonstration, which is not an accuracy measurement. Three or more missed half-moves usually need a PGN, a FEN or a restart from the visible board.
+- Engine analysis was not tried together with a physical screen. Timed searches with several threads do not repeat exactly.
+- A FEN alone has no earlier moves, so repetitions can be missed. Only standard chess is supported.
 
 ## Roadmap
 
@@ -394,9 +542,13 @@ Tests need no display, GPU, dataset or checkpoint. GPU tests are skipped without
 | 8.1 | Reserved synthetic test split | Done |
 | 8.2 | Unseen piece styles and themes | Done |
 | 8.3 | Real screenshots | Done |
-| 8.4 | More original piece designs and textures, several seeds | Proposed |
-| 9–10 | Real-time classification and FEN reconstruction | Planned |
-| 11–12 | Stockfish analysis and visual explanations | Planned |
+| 8.4.1 | Single-theme specialist dataset tools | Done, dataset collected locally |
+| 8.4.2 | Specialist model training and comparison | Done, one theme only |
+| 8.4 (general) | More original piece designs and textures, several seeds | Proposed |
+| 9 | Live recognition | Implemented (0.9.0), tried by hand |
+| 10 | Game tracking, legal moves and FEN | Implemented (0.10.0), one manual demonstration |
+| 11 | Stockfish analysis | Implemented (0.11.0, badge fix 0.11.1), test with a physical screen pending |
+| 12 | Visual explanations | Planned |
 | 13–15 | Automation in permitted training environments, AI coach, packaging | Planned |
 
 ## Author
@@ -405,4 +557,4 @@ Developed by [kaanarda-dev](https://github.com/kaanarda-dev), computer engineeri
 
 ## License
 
-No license has been selected, so all rights are reserved. Dependencies keep their own licenses. The `chess` library is GPL-3.0-or-later, which matters for any future distribution. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+No license has been selected, so all rights are reserved. Dependencies keep their own licenses. The `chess` library is GPL-3.0-or-later, which matters for any future distribution. Stockfish is a separate GPL-3.0 program that the user installs locally. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
